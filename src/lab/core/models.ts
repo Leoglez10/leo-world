@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** Node names in public/models/nubi.glb: see assets-src/nubi.js. */
 export type ModelName =
-  | 'Coat' | 'Hood' | 'Face' | 'Leg' | 'Arm' | 'LanternFrame' | 'LanternBase' | 'LanternGlow'
+  | 'Head' | 'Hair' | 'Shirt' | 'Sleeve' | 'Forearm' | 'Watch' | 'Trouser' | 'Trainer' | 'LanternFrame' | 'LanternBase' | 'LanternGlow'
   | 'CloudMain' | 'CloudSmallA' | 'CloudSmallB' | 'Bucket' | 'Rock' | 'Reed' | 'Post' | 'Bulb';
 
 const URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/models/nubi.glb`;

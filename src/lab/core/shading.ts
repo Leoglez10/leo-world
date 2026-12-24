@@ -44,8 +44,10 @@ const lit = (albedo: Node<'vec3'>) => {
   const reach = smoothstep(4.4, 0.1, distance).pow(2.2).mul(facing);
   // Firelight reads the brightness of a surface, not its blue: multiplied by blue it would turn purple.
   const brightness = dot(albedo, vec3(0.3, 0.5, 0.2));
+  // It levels off, so a white shirt next to the flame keeps its folds.
+  const caught = brightness.mul(5.5).add(0.05);
   return albedo.mul(moon.mul(moon).mul(vec3(0.7, 0.82, 1.08)).add(0.05)).mul(float(1).sub(reach.mul(0.6)))
-    .add(ember.mul(reach).mul(brightness.mul(5).add(0.05)));
+    .add(mix(ember, albedo.div(brightness.add(0.02)).mul(ember), 0.45).mul(reach).mul(caught.div(caught.mul(0.9).add(1))));
 };
 
 const facingViewer = () => clamp(dot(normalView, positionViewDirection), 0, 1);

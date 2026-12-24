@@ -10,5 +10,5 @@ export default defineConfig({
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--enable-unsafe-webgpu'] } } },
     { name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' } },
   ],
-  webServer: { command: 'bunx astro build && bunx astro preview --port 4329 --host 127.0.0.1', url: 'http://127.0.0.1:4329', reuseExistingServer: true },
+  webServer: { command: 'bunx astro build && bunx astro preview --port 4329 --host 127.0.0.1 --ignore-lock', url: 'http://127.0.0.1:4329', reuseExistingServer: true },
 });

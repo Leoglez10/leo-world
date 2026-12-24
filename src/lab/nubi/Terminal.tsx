@@ -4,10 +4,13 @@ import { EXAMPLE, run } from './aws';
 type Entry = { command?: string; output: string; ok: boolean };
 type Props = { buckets: string[]; onCreate: (name: string) => void; onClose: () => void };
 
-const WELCOME: Entry = { ok: true, output: 'La nube está vacía. Crea un bucket para encender el planeta.' };
+const welcome = (buckets: string[]): Entry => ({
+  ok: true,
+  output: buckets.length ? `En la nube: ${buckets.join(', ')}` : 'La nube está vacía. Crea un bucket para encender el planeta.',
+});
 
 export default function Terminal({ buckets, onCreate, onClose }: Props) {
-  const [entries, setEntries] = useState<Entry[]>([WELCOME]);
+  const [entries, setEntries] = useState<Entry[]>(() => [welcome(buckets)]);
   const [line, setLine] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);

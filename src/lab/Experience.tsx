@@ -63,6 +63,10 @@ export default function Experience() {
 
   const awake = buckets.length > 0;
   const onReady = useCallback(() => setReady(true), []);
+  const onNear = useCallback((isNear: boolean) => {
+    setNear(isNear);
+    if (!isNear) setOpen(false); // Walking away puts the terminal down.
+  }, []);
   const close = useCallback(() => {
     setOpen(false);
     requestAnimationFrame(() => opener.current?.focus());
@@ -103,7 +107,7 @@ export default function Experience() {
         >
           <Suspense fallback={null}>
             <Sky />
-            <Traveller game={game} calm={device.calm} onNear={setNear} />
+            <Traveller game={game} calm={device.calm} onNear={onNear} />
             <NubiPlanet game={game} calm={device.calm} high={device.high} awake={awake} />
             <KeepPace />
             <Ready onReady={onReady} />

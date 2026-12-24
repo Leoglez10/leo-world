@@ -27,12 +27,14 @@ export default function Traveller({ game, calm, onNear }: Props) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const body = useRef<Group>(null!);
   const torso = useRef<Group>(null!);
-  const legs = useRef<(Mesh | null)[]>([]);
+  const legs = useRef<(Group | null)[]>([]);
+  const freeArm = useRef<Group>(null!);
   const lantern = useRef<Group>(null!);
   const marker = useRef<Mesh>(null!);
 
   const materials = useMemo(() => ({
-    coat: matte('#5c6b8f'), hood: matte('#8493b8'), dark: matte('#0b0f1a'), metal: matte('#2c3650'),
+    skin: matte('#c98f68'), hair: matte('#1b181b'), shirt: matte('#c4cad8'), jeans: matte('#6486ab'), trainers: matte('#d3d7e0'),
+    dark: matte('#0c0d12'), metal: matte('#2c3650'),
     flame: glow('#ffb066', 1.5), eyes: glow('#dfe9ff'), marker: glow(EMBER),
   }), []);
 
@@ -86,8 +88,9 @@ export default function Traveller({ game, calm, onNear }: Props) {
     body.current.matrix.copy(standing(matrix, walker.up, motion.facing));
     body.current.matrixWorldNeedsUpdate = true;
     torso.current.position.y = Math.abs(Math.cos(motion.stride)) * 0.035 * motion.pace;
-    torso.current.rotation.set(-0.1 * motion.pace, 0, swing * 0.045 * motion.pace);
+    torso.current.rotation.set(-0.07 * motion.pace, 0, swing * 0.03 * motion.pace);
     legs.current.forEach((leg, i) => leg && (leg.rotation.x = swing * (i ? -0.75 : 0.75) * motion.pace));
+    freeArm.current.rotation.x = -swing * 0.6 * motion.pace;
     lantern.current.rotation.x = Math.sin(motion.stride - 0.9) * 0.28 * motion.pace + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.04);
 
     marker.current.visible = !!game.target;
@@ -119,19 +122,34 @@ export default function Traveller({ game, calm, onNear }: Props) {
   return (
     <>
       <group ref={body} matrixAutoUpdate={false}>
-        {[-0.085, 0.085].map((x, i) => (
-          <mesh key={x} ref={(leg) => void (legs.current[i] = leg)} geometry={model('Leg')} material={materials.dark} position={[x, 0.22, 0]} />
+        {[-0.075, 0.075].map((x, i) => (
+          <group key={x} ref={(leg) => void (legs.current[i] = leg)} position={[x, 0.42, 0]}>
+            <mesh geometry={model('Trouser')} material={materials.jeans} />
+            <mesh geometry={model('Trainer')} material={materials.trainers} />
+          </group>
         ))}
         <group ref={torso}>
-          <mesh geometry={model('Coat')} material={materials.coat} />
-          <mesh geometry={model('Hood')} material={materials.hood} />
-          <mesh geometry={model('Face')} material={materials.dark} />
-          {[-0.042, 0.042].map((x) => (
-            <mesh key={x} material={materials.eyes} position={[x, 0.85, -0.186]}><sphereGeometry args={[0.014, 8, 6]} /></mesh>
+          <mesh geometry={model('Shirt')} material={materials.shirt} />
+          <mesh geometry={model('Head')} material={materials.skin} />
+          <mesh geometry={model('Hair')} material={materials.hair} />
+          {[-0.046, 0.046].map((x) => (
+            <group key={x} position={[x, 0.925, -0.122]}>
+              <mesh material={materials.dark} scale={[1, 1.25, 0.6]}><sphereGeometry args={[0.0135, 10, 8]} /></mesh>
+              <mesh material={materials.hair} position={[0, 0.034, 0]} rotation={[0, 0, x * -3]}><boxGeometry args={[0.044, 0.011, 0.014]} /></mesh>
+            </group>
           ))}
-          <mesh geometry={model('Arm')} material={materials.coat} position={[-0.17, 0.6, 0]} rotation={[0, 0, -0.35]} />
-          <mesh geometry={model('Arm')} material={materials.coat} position={[0.17, 0.6, -0.02]} rotation={[1.25, 0, 0.45]} />
-          <group ref={lantern} position={[0.27, 0.55, -0.27]}>
+          <group ref={freeArm} position={[-0.148, 0.7, 0]}>
+            <group rotation={[0, 0, -0.2]}>
+              <mesh geometry={model('Sleeve')} material={materials.shirt} />
+              <mesh geometry={model('Forearm')} material={materials.skin} />
+              <mesh geometry={model('Watch')} material={materials.dark} />
+            </group>
+          </group>
+          <group position={[0.148, 0.7, 0]} rotation={[1.1, 0, 0.2]}>
+            <mesh geometry={model('Sleeve')} material={materials.shirt} />
+            <mesh geometry={model('Forearm')} material={materials.skin} />
+          </group>
+          <group ref={lantern} position={[0.21, 0.57, -0.265]}>
             <mesh geometry={model('LanternFrame')} material={materials.metal} />
             <mesh geometry={model('LanternBase')} material={materials.metal} />
             <mesh geometry={model('LanternGlow')} material={materials.flame} />

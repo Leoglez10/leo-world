@@ -45,6 +45,17 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
   await page.waitForTimeout(6000);
   await shot('6-awake');
 
+  // Walking away puts the terminal down.
+  await page.getByRole('button', { name: /Volver a la terminal/ }).click();
+  await expect(command).toBeVisible();
+  await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
+  const { width, height } = page.viewportSize()!;
+  if (isMobile) await page.touchscreen.tap(40, height * 0.6);
+  else await page.mouse.click(width * 0.2, height * 0.8);
+  await page.waitForTimeout(700);
+  await shot('7-away');
+  await expect(command).toBeHidden({ timeout: 8000 });
+
   const canvas = page.locator('canvas');
   info.annotations.push({ type: 'render', description: `${await canvas.getAttribute('data-backend')}, ${await canvas.getAttribute('data-ms')} ms a frame, ${await canvas.getAttribute('width')}x${await canvas.getAttribute('height')}` });
   console.log(info.project.name, info.annotations.at(-1)!.description);
@@ -70,6 +81,10 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   await page.mouse.up();
   await expect(stick).not.toHaveAttribute('data-on');
   await page.screenshot({ path: info.outputPath('far-side.png') });
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: info.outputPath('facing.png') });
+  await page.keyboard.up('KeyS');
   await page.getByRole('link', { name: 'Leer sin jugar' }).click();
   await expect(page.getByRole('heading', { name: 'Nubi', exact: true })).toBeInViewport();
   await page.screenshot({ path: info.outputPath('text.png') });
