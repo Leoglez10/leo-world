@@ -51,6 +51,7 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
   await expect(command).toBeVisible();
   await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
   const { width, height } = page.viewportSize()!;
+  await page.waitForTimeout(1500); // The picture slides aside for the panel: before that, the tap below would hit the sky.
   if (isMobile) await page.touchscreen.tap(40, height * 0.47);
   else await page.mouse.click(width * 0.2, height * 0.8);
   await page.waitForTimeout(700);
