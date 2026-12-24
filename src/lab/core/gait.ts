@@ -1,6 +1,9 @@
 /** Hip to knee and knee to ankle, in metres: the joints in assets-src/planet.js. */
 export const KNEE = 0.26;
 export const ANKLE = 0.25;
+/** Metres a second. Running is by Shift or on the way to a place chosen by name. */
+export const WALK = 1.9;
+export const RUN = 3.7;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** How far a leg swings from the vertical, in radians. */

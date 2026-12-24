@@ -5,17 +5,14 @@ import type { PlaceId } from '../../content/places';
 import { nearestPlace, OBSTACLES, PLACES, routeTo, type Place } from '../world/layout';
 import Dust from './Dust';
 import type { Game } from './game';
-import { ANKLE, gait, KNEE, phasePerMetre } from './gait';
+import { ANKLE, gait, KNEE, phasePerMetre, RUN, WALK } from './gait';
 import { groundAt, RADIUS, standing } from './ground';
 import { Part } from './Instances';
 import { useModels } from './models';
 import { EMBER, glow, matte, outline, world } from './shading';
 import { directionTo, pushOut, steer, turnTowards, walk } from './sphere';
 
-/** Metres a second. Running is by Shift or on the way to a place chosen by name. */
-const WALK = 1.9;
-const RUN = 3.7;
-/** Shoulder to elbow. */
+/** Shoulder to elbow: the same 0.17 as in assets-src/planet.js. */
 const ELBOW = 0.17;
 /** How far above and behind the camera sits, on a landscape screen. */
 const CAMERA = { above: 4.9, behind: 5.4 };
@@ -86,7 +83,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave }:
 
   const motion = useRef({
     speed: 0, phase: 0, stuck: 0, turn: 0, bank: 0, raise: 0, hang: 0, hangSpeed: 0, near: null as PlaceId | null, focus: 0, shift: 0, focused: PLACES[0]!, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
-    facing: game.walker.heading.clone(), up: game.walker.up.clone(), view: game.walker.view.clone(), last: new Vector3(),
+    up: game.walker.up.clone(), view: game.walker.view.clone(), last: new Vector3(),
   }).current;
 
   useFrame(({ clock, size }, frame) => {
@@ -145,8 +142,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave }:
     motion.phase += motion.speed * delta * phasePerMetre(run);
     const pose = gait(motion.phase, pace, run);
     const idle = calm ? 0 : 1 - pace;
-    motion.facing.copy(walker.heading);
-    body.current.matrix.copy(standing(matrix, walker.up, motion.facing));
+    body.current.matrix.copy(standing(matrix, walker.up, walker.heading));
     body.current.matrixWorldNeedsUpdate = true;
     motion.bank = MathUtils.damp(motion.bank, MathUtils.clamp(motion.turn * motion.speed * 0.018, -0.22, 0.22), 9, delta);
     hips.current.position.y = pose.rise;
@@ -199,7 +195,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave }:
     camera.position.copy(motion.up).multiplyScalar(RADIUS + CAMERA.above * narrow * motion.zoom)
       .addScaledVector(motion.view, -CAMERA.behind * narrow * motion.zoom);
     camera.up.copy(motion.up);
-    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).addScaledVector(motion.facing, calm ? 0 : motion.speed * 0.12).lerp(motion.focused.centre, motion.focus));
+    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).addScaledVector(walker.heading, calm ? 0 : motion.speed * 0.12).lerp(motion.focused.centre, motion.focus));
     placeLabels(labels.current, camera, walker.up, size, !open && !celebrating);
 
     // What every material reads.

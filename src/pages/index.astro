@@ -42,7 +42,7 @@ const description = 'Portafolio de Leonardo González, desarrollador full-stack 
             <p class="lead">{lead}</p>
             {body.map((paragraph) => <p>{paragraph}</p>)}
             {facts.length > 0 && <dl>{facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
-            <p class="links">{links.map(({ label, href }) => <a href={href} aria-label={label === "Ver el código" ? `Ver el código de ` : undefined}>{label}</a>)}</p>
+            <p class="links">{links.map(({ label, href }) => <a href={href} aria-label={label === "Ver el código" ? `Ver el código de ${title}` : undefined}>{label}</a>)}</p>
           </article>
         ))}
       </div>

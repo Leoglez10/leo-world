@@ -23,6 +23,9 @@ function unpack({ geometry, matrix }: Mesh) {
   const metres = new Float32Array(packed.count * 3);
   for (let i = 0; i < packed.count; i++) corner.fromBufferAttribute(packed, i).applyMatrix4(matrix).toArray(metres, i * 3);
   geometry.setAttribute('position', new Float32BufferAttribute(metres, 3));
+  // The loader measured the short integers: without this, shapes vanish near the edge of the screen.
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
   ready.add(geometry);
 }
 

@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BoxGeometry, Matrix4, Vector3, type InstancedMesh } from 'three';
+import { RUN, WALK } from './gait';
 import { groundAt } from './ground';
 import { matte } from './shading';
 import type { Walker } from './sphere';
@@ -21,7 +22,7 @@ export default function Dust({ motion, walker, calm }: { motion: { speed: number
   useFrame((_, frame) => {
     const delta = Math.min(frame, 0.05);
     const step = Math.floor(motion.phase / Math.PI + 0.5); // A foot lands every half turn, as the legs are widest.
-    if (step !== last.step && motion.speed > 2.6 && !calm) {
+    if (step !== last.step && motion.speed > (WALK + RUN) / 2 && !calm) {
       across.crossVectors(walker.heading, walker.up).multiplyScalar(step % 2 ? 0.08 : -0.08);
       for (let i = 0; i < 3; i++) {
         const puff = puffs[last.next++ % COUNT]!;

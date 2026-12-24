@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
 import type { Game } from '../core/game';
 import { groundGeometry, standing, tangentAt } from '../core/ground';
-import type { Worker } from '../places/swap';
+import { FIRST_WORKER, type Worker } from '../places/swap';
 import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
 import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
@@ -44,10 +44,10 @@ export default function Planet({ game, calm, high, awake, movements, streak, wor
   const mast = useRef<Group>(null!);
   const flag = useRef<Group>(null!);
   const barbell = useRef<Group>(null!);
-  /** Seconds since the last movement recorded and the last day that counted. */
+  /** Seconds since the last movement recorded, the last day that counted and the last backend swapped. */
   const since = useRef({ coin: 9, lift: 9, swap: 9 }).current;
   useEffect(() => { if (movements) since.coin = 0; }, [movements, since]);
-  useEffect(() => void (since.swap = 0), [worker, since]);
+  useEffect(() => { if (worker !== FIRST_WORKER) since.swap = 0; }, [worker, since]);
   useEffect(() => { if (streak) since.lift = 0; }, [streak, since]);
 
   useFrame(({ clock, camera }, frame) => {

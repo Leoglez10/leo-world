@@ -88,6 +88,9 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   await page.keyboard.up('KeyS');
   await page.getByRole('link', { name: 'Leer sin jugar' }).click();
   await expect(page.getByRole('heading', { name: 'Sobre mí', exact: true })).toBeInViewport();
+  for (const project of ['Finanzas', 'Sistema de Disciplina', 'Nubi', 'Pulse']) {
+    await expect(page.getByRole('link', { name: `Ver el código de ${project}`, exact: true })).toBeVisible();
+  }
   await page.screenshot({ fullPage: true, path: info.outputPath('text.png') });
   expect(problems).toEqual([]);
 });

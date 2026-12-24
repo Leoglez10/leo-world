@@ -197,9 +197,12 @@ export function seeThrough<M extends MeshBasicNodeMaterial>(material: M): M {
   const along = dot(offset, sight).div(dot(sight, sight));
   const away = length(offset.sub(sight.mul(along)));
   const pixel = floor(screenCoordinate.xy);
-  const dots = mod(pixel.x.add(pixel.y), 2).equal(0).and(mod(pixel.x, 2).equal(0));
-  const edge = mod(pixel.x.add(pixel.y), 2).equal(0);
-  const between = along.lessThan(0.94);
-  material.maskNode = between.not().or(away.greaterThan(0.95)).or(away.greaterThan(0.72).and(edge)).or(dots);
+  // Metres from the line of sight: one pixel in four stays in the middle, every other one in the rim, all of them outside.
+  const middle = 0.72;
+  const rim = 0.95;
+  const half = mod(pixel.x.add(pixel.y), 2).equal(0);
+  const quarter = half.and(mod(pixel.x, 2).equal(0));
+  const inFront = along.lessThan(0.94); // Stops short of the traveller, so nothing beside them opens.
+  material.maskNode = inFront.not().or(away.greaterThan(rim)).or(away.greaterThan(middle).and(half)).or(quarter);
   return material;
 }
