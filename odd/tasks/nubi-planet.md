@@ -13,10 +13,14 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 - Out of scope now: other planets, travel, map, sound, offline mode, deployment.
 
 ## Tasks
-- [ ] T1 (S1, S4): sphere walking and AWS command logic, pure and tested first. Route: inline.
-- [ ] T2 (S3, S7): models built with Baku and exported to GLB. Route: inline.
-- [ ] T3 (S1-S6): Astro page, scene, controls, terminal. Route: inline.
-- [ ] T4 (S1-S6): check in desktop and phone-sized browsers, WebGPU and WebGL2. Route: inline.
+- [x] T1 (S1, S4): sphere walking and AWS command logic, pure and tested first. Route: inline. Commit 95ead00; RED (modules missing), then 9 pass.
+- [x] T2 (S3, S7): models built with Baku and exported to GLB. Route: inline. Commit 40f4068, revised with T3.
+- [x] T3 (S1-S6): Astro page, scene, controls, terminal. Route: inline.
+- [ ] T4 (S1-S6): check in desktop and phone-sized browsers, WebGPU and WebGL2. Route: inline. Desktop done; a real phone is pending (user).
 
 ## Log
 - L1 (2026-12-24, user, verbatim): "sí, empieza el prototipo con el planeta de Nubi". It approves the proposal made just before: "¿Empiezo el prototipo con el planeta de Nubi, el personaje y la cámara, para probarlo en tu computadora y tu teléfono?"
+- L2 (2026-12-24): first render was too blue and the firelight turned purple. Light is now worked out in `shading.ts`: firelight reads a surface's brightness, not its blue.
+- L3 (2026-12-24): checks. Unit tests 9 pass. Playwright: desktop WebGPU, desktop WebGL2 with reduced motion and phone-sized WebGL2 pass (the keyboard walk is skipped on phone). User's Chrome: WebGPU, 9.1 ms a frame at 2265x1501 on an M1 Pro. Phone emulation runs on the Mac's GPU, so it says nothing about a phone's speed.
+- L4 (2026-12-24): open points. JavaScript is about 0.5 MB gzipped, over the 350 KB hoped for: React Three Fiber 9 also brings in the WebGL renderer. The GLB is 538 KB uncompressed.
+- Next step: the user tries it on a real phone; then decide on size work and the next planet.

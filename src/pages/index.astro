@@ -1,0 +1,50 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/site.css';
+import Experience from '../lab/Experience';
+
+const title = 'Leonardo González · Luz propia';
+const description = 'Portafolio de Leonardo González, desarrollador full-stack en Guadalajara. Camina por un planeta pequeño y enciéndelo.';
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060b1a" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>{title}</title>
+  </head>
+  <body>
+    <main>
+      <div class="world">
+        <header class="intro">
+          <h1>Leonardo González</h1>
+          <p>Desarrollador full-stack. Estudio Ingeniería en Computación en Guadalajara.</p>
+          <nav aria-label="Enlaces">
+            <a href="#nubi">Leer sin jugar</a>
+            <a href="https://github.com/Leoglez10">GitHub</a>
+          </nav>
+        </header>
+        <Experience client:only="react">
+          <p slot="fallback" class="notice">Encendiendo la linterna…</p>
+        </Experience>
+        <noscript><p class="notice">El planeta necesita JavaScript. Todo lo importante está aquí abajo.</p></noscript>
+      </div>
+
+      <article id="nubi" tabindex="-1">
+        <h2>Nubi</h2>
+        <p class="lead">Una app de escritorio para aprender AWS en español, con laboratorios que corren en tu propia computadora.</p>
+        <p>Cada clase explica una idea, la practicas con preguntas cortas y después ejecutas comandos reales de <code>aws</code> contra un emulador local. No hace falta una cuenta de AWS y no genera cobros.</p>
+        <p>En el planeta hay una versión mínima de su primer laboratorio, crear un bucket. Ahí el comando es simulado; en Nubi es real.</p>
+        <dl>
+          <div><dt>Hecha con</dt><dd>Rust, Tauri, React y TypeScript</dd></div>
+          <div><dt>Funciona en</dt><dd>macOS, Windows y Linux</dd></div>
+        </dl>
+        <p class="links"><a href="https://leoglez10.github.io/nubi/">Conocer Nubi</a> <a href="https://github.com/Leoglez10/nubi">Ver el código</a></p>
+      </article>
+    </main>
+  </body>
+</html>
