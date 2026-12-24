@@ -11,6 +11,9 @@ import Bank from './places/Bank';
 import type { Movement } from './places/capture';
 import Gym from './places/Gym';
 import Home from './places/Home';
+import Lab from './places/Lab';
+import Mailbox from './places/Mailbox';
+import { FIRST_WORKER } from './places/swap';
 import Terminal from './places/Terminal';
 import { PLACES, routeTo } from './world/layout';
 import Planet from './world/Planet';
@@ -66,6 +69,7 @@ export default function Experience() {
   const [open, setOpen] = useState<PlaceId | null>(null);
   const [buckets, setBuckets] = useState<string[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  const [worker, setWorker] = useState(FIRST_WORKER);
   const [streak, setStreak] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<PlaceId>>(new Set());
   useControls(stage, stick, game);
@@ -122,7 +126,7 @@ export default function Experience() {
           <Suspense fallback={null}>
             <Sky />
             <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} />
-            <Planet game={game} calm={device.calm} high={device.high} awake={awake} movements={movements.length} streak={streak} />
+            <Planet game={game} calm={device.calm} high={device.high} awake={awake} movements={movements.length} streak={streak} worker={worker} mail={visited.has('buzon')} />
             <KeepPace />
             <Ready onReady={onReady} />
           </Suspense>
@@ -157,6 +161,8 @@ export default function Experience() {
       {open === 'casa' && <Home onClose={close} />}
       {open === 'banco' && <Bank movements={movements} onRecord={(movement) => setMovements((all) => [...all, movement])} onClose={close} />}
       {open === 'gym' && <Gym streak={streak} onDay={(counts) => setStreak((days) => (counts ? days + 1 : 0))} onClose={close} />}
+      {open === 'pulse' && <Lab worker={worker} onSwap={setWorker} onClose={close} />}
+      {open === 'buzon' && <Mailbox onClose={close} />}
       {open === 'nubi' && <Terminal buckets={buckets} onCreate={(name) => setBuckets((all) => [...all, name])} onClose={close} />}
 
       <p className="visually-hidden" role="status">{awake && 'Bucket creado. Se hizo de día en el planeta.'}</p>

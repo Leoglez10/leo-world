@@ -49,7 +49,7 @@ kbd { font: 600 0.8em var(--mono); margin-left: 0.35rem; padding: 0.05rem 0.4rem
   position: absolute; inset: auto var(--edge) max(1.75rem, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap;
   gap: 0.6rem 1rem; align-items: center; justify-content: center; text-align: center; pointer-events: none;
 }
-.prompt nav { flex-basis: 100%; display: flex; justify-content: center; gap: 0.4rem; pointer-events: auto; }
+.prompt nav { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; pointer-events: auto; }
 .prompt nav button { padding-inline: 0.75rem; }
 .prompt nav button[aria-current] { border-color: var(--ember); }
 .done { color: var(--ember); }
@@ -71,7 +71,8 @@ kbd { font: 600 0.8em var(--mono); margin-left: 0.35rem; padding: 0.05rem 0.4rem
 .log .command { color: var(--text); margin-top: 0.5rem; overflow-wrap: anywhere; }
 .log .command::before { content: '$ '; color: var(--ember); }
 .panel form { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.5rem; }
-.panel label { grid-column: 1 / -1; font-size: 0.875rem; }
+.panel label { display: block; margin-top: 0.6rem; grid-column: 1 / -1; font-size: 0.875rem; }
+.panel input.wide { width: 100%; margin-top: 0.3rem; }
 .panel input {
   min-width: 0; min-height: var(--target); padding: 0.35rem 0.6rem; font: 1rem var(--mono); color: var(--text);
   background: var(--night); border: 1px solid #5a74bd; border-radius: 0.4rem;
@@ -120,7 +121,7 @@ dt { flex: 0 0 8rem; color: var(--soft); }
 .panel dl div { padding: 0.45rem 0; }
 .panel dt { flex-basis: 4rem; }
 .panel dd { flex: 1; }
-.panel form { margin-top: 0.8rem; }
+.panel form { margin-top: 0.2rem; }
 .panel .figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
 .figure strong { font-size: 1.5rem; font-weight: 650; font-stretch: 112%; color: var(--text); font-variant-numeric: tabular-nums; }
 .movements { list-style: none; padding: 0; margin-top: 0.3rem; font-variant-numeric: tabular-nums; }

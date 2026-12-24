@@ -1,5 +1,5 @@
 /** What each place of the planet is about. Facts come from the public READMEs of github.com/Leoglez10. */
-export type PlaceId = 'casa' | 'banco' | 'gym' | 'nubi';
+export type PlaceId = 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'buzon';
 type Link = { label: string; href: string };
 export type PlaceContent = {
   id: PlaceId;
@@ -60,6 +60,31 @@ export const CONTENT: PlaceContent[] = [
     ],
     facts: [['Hecha con', 'Rust, Tauri, React y TypeScript'], ['Funciona en', 'macOS, Windows y Linux']],
     links: [{ label: 'Conocer Nubi', href: 'https://leoglez10.github.io/nubi/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/nubi' }],
+  },
+  {
+    id: 'pulse',
+    place: 'Laboratorio',
+    title: 'Pulse',
+    lead: 'Una investigación: ¿se puede cambiar el backend de una app de escritorio sin perder lo que tenías escrito en la ventana?',
+    body: [
+      'La idea es dejar la ventana abierta y reemplazar solo el backend, escrito en Blood. Si la nueva versión falla, la última que funcionaba debe seguir respondiendo.',
+      'Todavía no es una herramienta para instalar: hay un worker probado, mediciones con sus datos y un diseño propuesto. En el laboratorio del planeta puedes ver la idea simulada.',
+    ],
+    facts: [['Hecho con', 'Blood, Python para medir y Astro para el sitio'], ['Medido', '72.1 ms de mediana para tener listo un worker ya compilado, en un M1 Pro']],
+    links: [{ label: 'Leer la investigación', href: 'https://leoglez10.github.io/pulse/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/pulse' }],
+  },
+  {
+    id: 'buzon',
+    place: 'Buzón',
+    title: 'Contacto',
+    lead: '¿Tienes un proyecto, unas prácticas o un puesto junior? Escríbeme.',
+    body: [],
+    facts: [],
+    links: [
+      { label: 'Enviar un correo', href: 'mailto:leoeligr10@gmail.com' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/leonardo-glez-dev/' },
+      { label: 'GitHub', href: 'https://github.com/Leoglez10' },
+    ],
   },
 ];
 

@@ -64,3 +64,12 @@ export function pushOut(walker: Walker, obstacles: readonly Obstacle[]) {
     carry(walker, inwards.negate(), inside);
   }
 }
+
+/** Turns the heading a `share` (0 to 1) of the way to `direction`, always the short way. Returns the angle turned. */
+export function turnTowards(walker: Walker, direction: Vector3, share: number) {
+  const { up, heading } = walker;
+  const angle = Math.atan2(axis.crossVectors(heading, direction).dot(up), heading.dot(direction)) * share;
+  heading.applyAxisAngle(up, angle);
+  settle(walker);
+  return angle;
+}

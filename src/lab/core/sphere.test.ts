@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { Vector3 } from 'three';
-import { createWalker, directionTo, pushOut, steer, walk } from './sphere';
+import { createWalker, directionTo, pushOut, steer, turnTowards, walk } from './sphere';
 
 const STEP = 0.01;
 
@@ -54,4 +54,14 @@ test('obstacles cannot be entered', () => {
     expect(walker.up.angleTo(obstacle.up)).toBeGreaterThan(obstacle.radius - 1e-6);
     expect(walker.view.dot(walker.up)).toBeCloseTo(0, 6);
   }
+});
+
+test('turning takes the short way, stays on the ground and can reverse', () => {
+  const walker = createWalker();
+  const back = walker.heading.clone().negate();
+  let turned = 0;
+  for (let i = 0; i < 60; i++) turned += Math.abs(turnTowards(walker, back, 0.2));
+  expect(walker.heading.angleTo(back)).toBeLessThan(0.01);
+  expect(turned).toBeCloseTo(Math.PI, 1);
+  expect(Math.abs(walker.heading.dot(walker.up))).toBeLessThan(1e-6);
 });

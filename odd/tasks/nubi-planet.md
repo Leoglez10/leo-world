@@ -18,6 +18,8 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 - [x] T3 (S1-S6): Astro page, scene, controls, terminal. Route: inline.
 - [x] T5 (S3): pixel-art look and new models. Route: inline. Browser tests pass; see L7.
 - [x] T6 (S4): Casa, Banco and Gym with models, panels, routes, labels and text version. Route: inline. RED (modules missing), then 15 unit tests and 5 browser tests pass (the keyboard walk is skipped on phone).
+- [x] T7 (S1, S3): jointed movement, see-through trees. Route: inline. RED, then 22 unit tests pass; the walk and run were checked frame by frame.
+- [x] T8 (S4, S5): Pulse, mailbox, lighter models and JavaScript. Route: inline. See L13.
 - [ ] T4 (S1-S6): check in desktop and phone-sized browsers, WebGPU and WebGL2. Route: inline. Desktop done; a real phone is pending (user).
 
 ## Log
@@ -34,3 +36,6 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 - L10 (2026-12-24): public sources settle Finanzas as Tauri, Rust and Svelte (the Swift app is legacy); the profile README still says Swift.
 - L11 (2026-12-24): content lives in `src/content/places.ts` and feeds both the panels and the text page. Routes follow the cobbled path, where nothing stands. The picture slides aside while a panel is open. Known: a tree can hide Leo for a moment; JavaScript and models are about 0.5 MB gzipped each; not tried on a real phone, Safari or Firefox.
 - Next step: the user tries it; then Pulse, a mailbox for contact, size work, English and the Blood/WASM experiment, in whatever order they choose.
+- L12 (2026-12-24, user, verbatim): "mejora el movimiento del personaje principal,  continua con pendientes, y demas mejoras". Taken as: a jointed walk, run and idle with smooth starts, turns and stops; trees no longer hide Leo; less weight; Pulse and the mailbox. Contact links are the ones on the public profile README.
+- L13 (2026-12-24): `gait.ts` works out every joint from the metres covered, keeps a foot planted while walking and leaves the ground while running. Speed and heading ease in and out. Trees and buildings between the camera and Leo open in a dotted pattern. Models 503 to 273 KB gzipped (no texture coordinates, simplified, short numbers); JavaScript 503 to 452 KB (the unused WebGL renderer is gone by pointing `three` at `three/webgpu`). Checked in Chrome, WebKit (WebGPU), iPhone 15 size and Firefox (WebGL2). Still pending: a real phone.
+- Next step: English, sound, sharing image and removing `noindex` before publishing, Blood/WASM experiment.

@@ -1,6 +1,6 @@
 import {
-  abs, acos, clamp, color, dot, float, floor, Fn, fract, length, max, min, mix, mx_noise_float, mx_worley_noise_float, normalize,
-  normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, step, time, uniform, vec3,
+  abs, acos, clamp, color, dot, float, floor, Fn, fract, length, max, min, mix, mod, mx_noise_float, mx_worley_noise_float, normalize,
+  normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, step, time, uniform, vec3,
 } from 'three/tsl';
 import { BackSide, Color, DoubleSide, MeshBasicNodeMaterial, Vector3, type Node } from 'three/webgpu';
 
@@ -19,6 +19,9 @@ export const world = {
   sway: uniform(1),
   /** Where the traveller stands, for their shadow. */
   feet: uniform(new Vector3(0, 7, 0)),
+  /** The line of sight: from the camera to the traveller's chest. */
+  eye: uniform(new Vector3(0, 15, 6)),
+  chest: uniform(new Vector3(0, 7.8, 0)),
   sky: uniform(DUSK.clone()),
   /** Width of the outlines in metres: about one drawn pixel. */
   line: uniform(0.015),
@@ -185,4 +188,18 @@ export function bricks() {
   const across = fract(positionGeometry.x.add(positionGeometry.z).div(0.22).add(floor(row).mul(0.5)));
   const gap = max(step(fract(row), 0.16), step(across, 0.08));
   return paint(mix(tone('#c9705a'), tone('#a4513f'), gap));
+}
+
+/** Opens a dotted window, in whole pixels, in whatever stands between the camera and the traveller. */
+export function seeThrough<M extends MeshBasicNodeMaterial>(material: M): M {
+  const sight = world.chest.sub(world.eye);
+  const offset = positionWorld.sub(world.eye);
+  const along = dot(offset, sight).div(dot(sight, sight));
+  const away = length(offset.sub(sight.mul(along)));
+  const pixel = floor(screenCoordinate.xy);
+  const dots = mod(pixel.x.add(pixel.y), 2).equal(0).and(mod(pixel.x, 2).equal(0));
+  const edge = mod(pixel.x.add(pixel.y), 2).equal(0);
+  const between = along.lessThan(0.94);
+  material.maskNode = between.not().or(away.greaterThan(0.95)).or(away.greaterThan(0.72).and(edge)).or(dots);
+  return material;
 }

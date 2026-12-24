@@ -3,28 +3,36 @@ import { useEffect, useMemo, useRef } from 'react';
 import { CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
 import type { Game } from '../core/game';
 import { groundGeometry, standing, tangentAt } from '../core/ground';
+import type { Worker } from '../places/swap';
 import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
-import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
-import { BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, PATH, POND, ROCKS, SHADOWS, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
+import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
+import { BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SHADOWS, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
 
-type Props = { game: Game; calm: boolean; high: boolean; awake: boolean; movements: number; streak: number };
+type Props = { game: Game; calm: boolean; high: boolean; awake: boolean; movements: number; streak: number; worker: Worker; mail: boolean };
 
 /** A small green planet at dusk. The first bucket brings the day: it leaves the main cloud and goes all the way round. */
-export default function Planet({ game, calm, high, awake, movements, streak }: Props) {
+export default function Planet({ game, calm, high, awake, movements, streak, worker, mail }: Props) {
   const model = useModels();
   const size = useThree((state) => state.size);
   const dpr = useThree((state) => state.viewport.dpr);
   const ground = useMemo(() => groundGeometry(high ? 48 : 30), [high]);
-  const materials = useMemo(() => ({
+  const materials = useMemo(() => {
+    const open = {
     ground: groundMaterial(PATH, POND), shadow: shadowMaterial(), tuft: tufts('#4f9440'),
     leaf: leaves('#5da845'), bush: leaves('#6cb14a'), bark: matte('#8a5a3c'), rock: matte('#a59a8c'),
     wall: matte('#efe3c6'), wood: matte('#a8733f'), door: planks('#96622f'), roof: tiles(), window: windows(), stone: matte('#9a9a9c'),
     cloth: awning(), counter: matte('#b9793f'), cloud: cloudMaterial(0.42), small: cloudMaterial(0.85),
     marble: matte('#ece6d8'), blueRoof: matte('#4f7fbd'), gold: matte('#f2bd4a'), brick: bricks(), steel: matte('#4b5468'), shutter: matte('#7f8aa0'),
+    dome: matte('#79b8d1'), panel: matte('#dfe5ec'), red: matte('#d8503f'), signal: glow('#7de0a6'), alarm: glow('#ff7a5c'),
     bucket: matte('#f08a3c'), thread: glow('#ff9a55'),
     green: outline('#1f5140'), brown: outline('#4a2a24'),
-  }), []);
+    };
+    // Everything that stands can hide the traveller; the ground and the clouds cannot.
+    const { ground: soil, shadow, cloud, small, thread, ...solid } = open;
+    Object.values(solid).forEach(seeThrough);
+    return open;
+  }, []);
 
   const clouds = useMemo(() => CLOUDS.map((cloud) => ({ ...cloud, matrix: standing(new Matrix4(), cloud.up, tangentAt(cloud.up, cloud.spin), 1.7) })), []);
   const threadShape = useMemo(() => new CylinderGeometry(0.02, 0.02, 60, 5, 1, true).translate(0, 30, 0), []);
@@ -33,10 +41,13 @@ export default function Planet({ game, calm, high, awake, movements, streak }: P
   const bucket = useRef<Group>(null!);
   const thread = useRef<Mesh>(null!);
   const coin = useRef<Group>(null!);
+  const mast = useRef<Group>(null!);
+  const flag = useRef<Group>(null!);
   const barbell = useRef<Group>(null!);
   /** Seconds since the last movement recorded and the last day that counted. */
-  const since = useRef({ coin: 9, lift: 9 }).current;
+  const since = useRef({ coin: 9, lift: 9, swap: 9 }).current;
   useEffect(() => { if (movements) since.coin = 0; }, [movements, since]);
+  useEffect(() => void (since.swap = 0), [worker, since]);
   useEffect(() => { if (streak) since.lift = 0; }, [streak, since]);
 
   useFrame(({ clock, camera }, frame) => {
@@ -72,6 +83,9 @@ export default function Planet({ game, calm, high, awake, movements, streak }: P
     if (!calm) coin.current.rotation.y += delta * (1.2 + jump * 14);
     barbell.current.position.y = 1.32 + (calm ? 0 : Math.sin(Math.min(1, since.lift / 1.8) * Math.PI) * 0.75);
 
+    if (!calm) mast.current.rotation.y += delta * (since.swap < 1.2 ? 9 : 0.8);
+    since.swap += delta;
+    flag.current.rotation.x = calm ? (mail ? 0 : 1.45) : MathUtils.damp(flag.current.rotation.x, mail ? 0 : 1.45, 7, delta);
     if (!calm) floating.current.forEach((cloud, i) => cloud && (cloud.position.y = Math.sin(clock.elapsedTime * 0.7 + i * 1.9) * 0.05));
   });
 
@@ -111,6 +125,24 @@ export default function Planet({ game, calm, high, awake, movements, streak }: P
           <Part geometry={model('BarbellBar')} material={materials.shutter} line={materials.brown} />
           <Part geometry={model('BarbellPlates')} material={materials.steel} line={materials.brown} />
         </group>
+      </group>
+      <group matrix={LAB_MATRIX} matrixAutoUpdate={false}>
+        <Part geometry={model('LabWall')} material={materials.panel} line={materials.brown} />
+        <Part geometry={model('LabDome')} material={materials.dome} line={materials.brown} />
+        <Part geometry={model('LabTrim')} material={materials.steel} line={materials.brown} />
+        <mesh geometry={model('LabDoor')} material={materials.shutter} />
+        <mesh geometry={model('LabWindows')} material={materials.window} />
+        <group ref={mast}>
+          <Part geometry={model('LabMast')} material={materials.steel} line={materials.brown} />
+          <group position={[0, 1.72, 0]}><Part geometry={model('LabLight')} material={worker.failed ? materials.alarm : materials.signal} line={materials.brown} /></group>
+        </group>
+      </group>
+      <group matrix={MAILBOX_MATRIX} matrixAutoUpdate={false}>
+        <Part geometry={model('MailPost')} material={materials.wood} line={materials.brown} />
+        <Part geometry={model('MailBody')} material={materials.blueRoof} line={materials.brown} />
+        <Part geometry={model('MailTop')} material={materials.blueRoof} line={materials.brown} />
+        <mesh geometry={model('MailDoor')} material={materials.steel} />
+        <group ref={flag} position={[0.17, 0.74, 0.05]}><mesh geometry={model('MailFlag')} material={materials.red} /></group>
       </group>
       <group matrix={STALL_MATRIX} matrixAutoUpdate={false}>
         <Part geometry={model('StallWood')} material={materials.counter} line={materials.brown} />

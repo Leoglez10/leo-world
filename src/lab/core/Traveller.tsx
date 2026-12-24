@@ -3,17 +3,20 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { MathUtils, Matrix4, Raycaster, Sphere, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
 import type { PlaceId } from '../../content/places';
 import { nearestPlace, OBSTACLES, PLACES, routeTo, type Place } from '../world/layout';
+import Dust from './Dust';
 import type { Game } from './game';
+import { ANKLE, gait, KNEE, phasePerMetre } from './gait';
 import { groundAt, RADIUS, standing } from './ground';
 import { Part } from './Instances';
 import { useModels } from './models';
 import { EMBER, glow, matte, outline, world } from './shading';
-import { directionTo, pushOut, steer, walk } from './sphere';
+import { directionTo, pushOut, steer, turnTowards, walk } from './sphere';
 
-/** Metres a second: a lap of the planet takes about 20 seconds. */
-const SPEED = 2.2;
-/** Running, by Shift or on the way to a place chosen by name. */
-const RUN = 1.75;
+/** Metres a second. Running is by Shift or on the way to a place chosen by name. */
+const WALK = 1.9;
+const RUN = 3.7;
+/** Shoulder to elbow. */
+const ELBOW = 0.17;
 /** How far above and behind the camera sits, on a landscape screen. */
 const CAMERA = { above: 4.9, behind: 5.4 };
 
@@ -59,9 +62,17 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
   const model = useModels();
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const body = useRef<Group>(null!);
+  const hips = useRef<Group>(null!);
   const torso = useRef<Group>(null!);
-  const legs = useRef<(Group | null)[]>([]);
+  const head = useRef<Group>(null!);
+  const eyes = useRef<Group>(null!);
+  const thighs = useRef<(Group | null)[]>([]);
+  const shins = useRef<(Group | null)[]>([]);
+  const feet = useRef<(Group | null)[]>([]);
   const freeArm = useRef<Group>(null!);
+  const freeElbow = useRef<Group>(null!);
+  const lampArm = useRef<Group>(null!);
+  const lampElbow = useRef<Group>(null!);
   const lantern = useRef<Group>(null!);
   const marker = useRef<Mesh>(null!);
 
@@ -72,7 +83,7 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
   }), []);
 
   const motion = useRef({
-    pace: 0, stride: 0, stuck: 0, near: null as PlaceId | null, focus: 0, shift: 0, focused: PLACES[0]!, haste: 1, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
+    speed: 0, phase: 0, stuck: 0, turn: 0, bank: 0, raise: 0, hang: 0, hangSpeed: 0, near: null as PlaceId | null, focus: 0, shift: 0, focused: PLACES[0]!, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
     facing: game.walker.heading.clone(), up: game.walker.up.clone(), view: game.walker.view.clone(), last: new Vector3(),
   }).current;
 
@@ -100,38 +111,66 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
       while (game.route.length && walker.up.angleTo(game.route[0]!) < (game.route.length > 1 ? 0.05 : 0.02)) game.route.shift();
       if (game.route.length) direction = directionTo(walker.up, game.route[0]!);
     }
-    motion.haste = MathUtils.damp(motion.haste, game.run || game.route.length > 1 ? RUN : 1, 6, delta);
-
-    motion.pace = MathUtils.damp(motion.pace, direction ? (push || 1) : 0, 10, delta);
-    if (direction) {
-      const step = (SPEED * motion.haste * motion.pace * delta) / RADIUS;
+    // Speed builds up and dies down, and the heading swings round, so nothing starts, turns or stops dead.
+    const left = game.route.length === 1 ? walker.up.angleTo(game.route[0]!) * RADIUS : Infinity;
+    const hurry = game.run || game.route.length > 1 || (motion.speed > WALK && left > 1);
+    const wanted = !direction ? 0 : (hurry ? RUN : WALK) * (push || 1) * MathUtils.clamp(left / 0.7, 0.3, 1);
+    motion.speed = MathUtils.damp(motion.speed, wanted, wanted > motion.speed ? 6 : 9, delta);
+    if (motion.speed < 0.02 && !direction) motion.speed = 0;
+    const turned = direction ? turnTowards(walker, direction, 1 - Math.exp(-13 * delta)) : 0;
+    motion.turn = MathUtils.damp(motion.turn, delta ? turned / delta : 0, 10, delta);
+    if (motion.speed > 0) {
+      const step = (motion.speed * delta) / RADIUS;
       motion.last.copy(walker.up);
-      walk(walker, direction, step);
+      walk(walker, walker.heading.clone(), step);
       pushOut(walker, OBSTACLES);
-      motion.stuck = walker.up.angleTo(motion.last) < step * 0.35 ? motion.stuck + delta : 0;
+      const moved = walker.up.angleTo(motion.last);
+      motion.stuck = direction && moved < step * 0.35 ? motion.stuck + delta : 0;
     }
 
     const near = nearestPlace(walker.up)?.id ?? null;
     if (near !== motion.near) onNear((motion.near = near));
     if (open) {
       motion.focused = PLACES.find((place) => place.id === open)!;
-      if (!direction) walker.heading.copy(directionTo(walker.up, motion.focused.up)!);
+      if (!direction) turnTowards(walker, directionTo(walker.up, motion.focused.up)!, 1 - Math.exp(-7 * delta));
     }
 
-    // Body: turn towards the heading, swing the legs, let the lantern trail behind.
-    motion.facing.addScaledVector(walker.heading, 1 - Math.exp(-12 * delta));
-    motion.facing.addScaledVector(walker.up, -motion.facing.dot(walker.up));
-    if (motion.facing.lengthSq() < 1e-4) motion.facing.crossVectors(walker.up, walker.heading); // Turning right round.
-    motion.facing.normalize();
-    motion.stride += delta * 10.5 * motion.pace * Math.sqrt(motion.haste);
-    const swing = Math.sin(motion.stride);
+    // Body. The steps follow the metres covered, so the feet do not slide.
+    const now = clock.elapsedTime;
+    const run = MathUtils.smoothstep(motion.speed, WALK, RUN);
+    const pace = MathUtils.smoothstep(motion.speed, 0, WALK * 0.7);
+    motion.phase += motion.speed * delta * phasePerMetre(run);
+    const pose = gait(motion.phase, pace, run);
+    const idle = calm ? 0 : 1 - pace;
+    motion.facing.copy(walker.heading);
     body.current.matrix.copy(standing(matrix, walker.up, motion.facing));
     body.current.matrixWorldNeedsUpdate = true;
-    torso.current.position.y = Math.abs(Math.cos(motion.stride)) * 0.035 * motion.pace;
-    torso.current.rotation.set(-0.07 * motion.pace * motion.haste ** 2, 0, swing * 0.03 * motion.pace);
-    legs.current.forEach((leg, i) => leg && (leg.rotation.x = swing * (i ? -0.75 : 0.75) * motion.pace));
-    freeArm.current.rotation.x = -swing * 0.6 * motion.pace;
-    lantern.current.rotation.x = Math.sin(motion.stride - 0.9) * 0.28 * motion.pace + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.04);
+    motion.bank = MathUtils.damp(motion.bank, MathUtils.clamp(motion.turn * motion.speed * 0.018, -0.22, 0.22), 9, delta);
+    hips.current.position.y = pose.rise;
+    hips.current.rotation.z = motion.bank;
+    pose.legs.forEach(({ hip, knee, foot }, i) => {
+      thighs.current[i]!.rotation.x = hip;
+      shins.current[i]!.rotation.x = knee;
+      feet.current[i]!.rotation.x = foot;
+    });
+    torso.current.rotation.set(-pose.lean, pose.twist, 0);
+    torso.current.scale.y = 1 + Math.sin(now * 2.1) * 0.008 * idle;
+    // The head stays level, leads the turns and looks around when there is nothing else to do.
+    const glance = Math.sin(now * 0.43) * Math.sin(now * 0.29 + 1);
+    head.current.rotation.set(pose.lean * 0.8, MathUtils.clamp(motion.turn * 0.09, -0.5, 0.5) - pose.twist + glance * 0.75 * idle * (open ? 0 : 1), 0);
+    eyes.current.scale.y = !calm && now % 3.7 < 0.12 ? 0.1 : 1;
+    freeArm.current.rotation.x = pose.shoulder;
+    freeElbow.current.rotation.x = pose.elbow + 0.12;
+    // Holds the lantern out, and up when visiting a place. The lantern itself hangs, and swings with every change of pace.
+    motion.raise = MathUtils.damp(motion.raise, open ? 1 : 0, 6, delta);
+    const reach = 0.42 + motion.raise * 0.6 + pose.shoulder * -0.18;
+    const bend = 0.8 + run * 0.2;
+    lampArm.current.rotation.x = reach;
+    lampElbow.current.rotation.x = bend;
+    const rest = Math.sin(motion.phase * 2) * 0.22 * pace + (calm ? 0 : Math.sin(now * 1.7) * 0.05) - motion.turn * 0.01;
+    motion.hangSpeed += ((rest - motion.hang) * 60 - motion.hangSpeed * 5) * delta;
+    motion.hang += motion.hangSpeed * delta;
+    lantern.current.rotation.x = -(reach + bend - pose.lean) + motion.hang;
 
     marker.current.visible = game.route.length > 0;
     if (game.route.length) {
@@ -139,7 +178,6 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
       marker.current.position.copy(end).multiplyScalar(groundAt(end) + 0.04);
       marker.current.quaternion.setFromUnitVectors(point.set(0, 0, 1), end);
     }
-
     // Camera: carried by the same frame as the controls, so "up" on the keyboard is always up on the screen.
     const ease = calm ? 1 : 1 - Math.exp(-5 * delta);
     motion.up.lerp(walker.up, ease).normalize();
@@ -158,10 +196,12 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
     camera.position.copy(motion.up).multiplyScalar(RADIUS + CAMERA.above * narrow * motion.zoom)
       .addScaledVector(motion.view, -CAMERA.behind * narrow * motion.zoom);
     camera.up.copy(motion.up);
-    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).lerp(motion.focused.centre, motion.focus));
+    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).addScaledVector(motion.facing, calm ? 0 : motion.speed * 0.12).lerp(motion.focused.centre, motion.focus));
     placeLabels(labels.current, camera, walker.up, size, !open && !celebrating);
 
     // What every material reads.
+    world.eye.value.copy(camera.position);
+    world.chest.value.copy(walker.up).multiplyScalar(groundAt(walker.up) + 0.75);
     world.feet.value.copy(walker.up).multiplyScalar(groundAt(walker.up));
     side.crossVectors(motion.view, motion.up);
     world.sun.value.copy(motion.up).multiplyScalar(0.55).addScaledVector(side, -0.75).addScaledVector(motion.view, 0.45).normalize();
@@ -172,41 +212,63 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
   return (
     <>
       <group ref={body} matrixAutoUpdate={false}>
-        {[-0.078, 0.078].map((x, i) => (
-          <group key={x} ref={(leg) => void (legs.current[i] = leg)} position={[x, 0.56, 0]}>
-            <Part geometry={model('Trouser')} material={materials.jeans} line={materials.line} />
-            <Part geometry={model('Trainer')} material={materials.trainers} line={materials.line} />
-          </group>
-        ))}
-        <group ref={torso}>
-          <Part geometry={model('Shirt')} material={materials.shirt} line={materials.line} />
-          <Part geometry={model('Head')} material={materials.skin} line={materials.warm} />
-          <Part geometry={model('Hair')} material={materials.hair} line={materials.line} />
-          {[-0.045, 0.045].map((x) => (
-            <group key={x} position={[x, 1.075, -0.118]}>
-              <mesh material={materials.dark} scale={[1, 1.3, 0.6]}><sphereGeometry args={[0.018, 10, 8]} /></mesh>
-              <mesh material={materials.hair} position={[0, 0.036, 0]} rotation={[0, 0, x * -3]}><boxGeometry args={[0.048, 0.014, 0.016]} /></mesh>
+        <group ref={hips}>
+          {[-0.078, 0.078].map((x, i) => (
+            <group key={x} ref={(part) => void (thighs.current[i] = part)} position={[x, 0.56, 0]}>
+              <Part geometry={model('Thigh')} material={materials.jeans} line={materials.line} />
+              <group ref={(part) => void (shins.current[i] = part)} position={[0, -KNEE, 0]}>
+                <Part geometry={model('Shin')} material={materials.jeans} line={materials.line} />
+                <group ref={(part) => void (feet.current[i] = part)} position={[0, -ANKLE, 0]}>
+                  <Part geometry={model('Trainer')} material={materials.trainers} line={materials.line} />
+                </group>
+              </group>
             </group>
           ))}
-          <group ref={freeArm} position={[-0.155, 0.88, 0]}>
-            <group rotation={[0, 0, -0.2]}>
-              <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
-              <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
-              <mesh geometry={model('Watch')} material={materials.dark} />
+          {/* Leans from the waist: the outer group stands on the hips, the inner one undoes the height. */}
+          <group ref={torso} position={[0, 0.56, 0]}>
+            <group position={[0, -0.56, 0]}>
+              <Part geometry={model('Shirt')} material={materials.shirt} line={materials.line} />
+              <group ref={head} position={[0, 0.96, 0]}>
+                <group position={[0, -0.96, 0]}>
+                  <Part geometry={model('Head')} material={materials.skin} line={materials.warm} />
+                  <Part geometry={model('Hair')} material={materials.hair} line={materials.line} />
+                </group>
+                <group ref={eyes} position={[0, 0.115, -0.118]}>
+                  {[-0.045, 0.045].map((x) => (
+                    <mesh key={x} material={materials.dark} position={[x, 0, 0]} scale={[1, 1.3, 0.6]}><sphereGeometry args={[0.018, 10, 8]} /></mesh>
+                  ))}
+                </group>
+                {[-0.045, 0.045].map((x) => (
+                  <mesh key={x} material={materials.hair} position={[x, 0.151, -0.118]} rotation={[0, 0, x * -3]}><boxGeometry args={[0.048, 0.014, 0.016]} /></mesh>
+                ))}
+              </group>
+              <group position={[-0.155, 0.88, 0]} rotation={[0, 0, -0.16]}>
+                <group ref={freeArm}>
+                  <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
+                  <group ref={freeElbow} position={[0, -ELBOW, 0]}>
+                    <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
+                    <mesh geometry={model('Watch')} material={materials.dark} />
+                  </group>
+                </group>
+              </group>
+              <group position={[0.155, 0.88, 0]} rotation={[0, 0, 0.16]}>
+                <group ref={lampArm}>
+                  <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
+                  <group ref={lampElbow} position={[0, -ELBOW, 0]}>
+                    <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
+                    <group ref={lantern} position={[0, -0.185, -0.02]}>
+                      <Part geometry={model('LanternFrame')} material={materials.metal} line={materials.line} />
+                      <mesh geometry={model('LanternBase')} material={materials.metal} />
+                      <mesh geometry={model('LanternGlow')} material={materials.flame} />
+                    </group>
+                  </group>
+                </group>
+              </group>
             </group>
-          </group>
-          <group position={[0.155, 0.88, 0]} rotation={[1.1, 0, 0.2]}>
-            <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
-            <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
-          </group>
-          <group ref={lantern} position={[0.225, 0.73, -0.32]}>
-            <Part geometry={model('LanternFrame')} material={materials.metal} line={materials.line} />
-            <mesh geometry={model('LanternBase')} material={materials.metal} />
-            <mesh geometry={model('LanternGlow')} material={materials.flame} />
           </group>
         </group>
       </group>
-
+      <Dust motion={motion} walker={game.walker} calm={calm} />
       <mesh ref={marker} material={materials.marker} visible={false}><ringGeometry args={[0.13, 0.165, 32]} /></mesh>
     </>
   );

@@ -55,7 +55,7 @@ function reshape(name, scale, lift = 0) {
 }
 
 // The traveller is Leo: messy dark hair, white T-shirt, light jeans, white trainers, black watch. Natural
-// proportions, with a slightly large head so that he reads from above. Legs hang from the hip and arms from the shoulder, so each origin is the joint.
+// proportions, with a slightly large head so that he reads from above. Each piece of a limb has its origin at the joint it turns on.
 await blob('Head', [[0, 0, 0.93, 0.128], [0, 0.03, 0.89, 0.108], [0, 0.045, 0.85, 0.07], [0.128, -0.01, 0.91, 0.028], [-0.128, -0.01, 0.91, 0.028], [0, 0.135, 0.905, 0.02], [0, 0, 0.79, 0.045], [0, 0, 0.76, 0.045]], 9, 1500);
 // Hair: a smooth cap plus pointed locks, swept forwards at the fringe and down at the sides and back.
 await blob('Hair', [[0, -0.03, 0.965, 0.136], [0, -0.052, 0.9, 0.112], [0, 0, 1.02, 0.108], [0, 0.03, 1.02, 0.095]], 10, 800);
@@ -80,9 +80,10 @@ await lathe('Shirt', [[0, 0.52], [0.148, 0.52], [0.156, 0.54], [0.15, 0.66], [0.
 await lathe('Sleeve', [[0, -0.135], [0.056, -0.138], [0.06, -0.125], [0.054, -0.03], [0.042, 0.03], [0, 0.05]], { sides: 16 });
 await blob('Forearm', [[0, 0, -0.12, 0.034], [0, 0, -0.16, 0.034], [0, 0, -0.2, 0.031], [0, 0, -0.24, 0.028], [0, 0.004, -0.285, 0.037], [0, 0.03, -0.275, 0.018]], 7, 320);
 await lathe('Watch', [[0, -0.252], [0.034, -0.252], [0.037, -0.247], [0.037, -0.226], [0.034, -0.221], [0, -0.221]], { sides: 14 });
-for (const name of ['Sleeve', 'Forearm', 'Watch']) await reshape(name, [1, 1, 1.2]);
-await lathe('Trouser', [[0, -0.5], [0.07, -0.502], [0.075, -0.485], [0.066, -0.39], [0.07, -0.23], [0.08, -0.04], [0.072, 0.03], [0, 0.04]], { sides: 16, wobble: 0.02 });
-await blob('Trainer', [[0, -0.018, -0.528, 0.052], [0, 0.03, -0.532, 0.05], [0, 0.08, -0.54, 0.042]], 8, 320);
+for (const name of ['Sleeve', 'Forearm', 'Watch']) await reshape(name, [1, 1, 1.2], name === 'Sleeve' ? 0 : 0.17); // The forearm turns at the elbow.
+await lathe('Thigh', [[0, -0.31], [0.05, -0.3], [0.07, -0.25], [0.075, -0.15], [0.082, -0.03], [0.072, 0.04], [0, 0.05]], { sides: 14, wobble: 0.02 });
+await lathe('Shin', [[0, -0.232], [0.074, -0.235], [0.078, -0.215], [0.066, -0.1], [0.07, 0], [0.052, 0.05], [0, 0.06]], { sides: 14, wobble: 0.02 });
+await blob('Trainer', [[0, -0.018, -0.008, 0.052], [0, 0.03, -0.012, 0.05], [0, 0.08, -0.02, 0.042]], 8, 320);
 
 // The lantern hangs from its ring, so its origin is the handle.
 await lathe('LanternFrame', [[0, -0.02], [0.018, -0.025], [0.03, -0.05], [0.075, -0.07], [0.075, -0.082], [0, -0.084]], { sides: 12 });
@@ -205,5 +206,21 @@ boxes('GymDoor', [[0, 0.51, 0.22, 0.64, 0.03, 0.76]]);
 boxes('GymWindows', [[-0.53, 0.51, 0.52, 0.2, 0.03, 0.26], [0.53, 0.51, 0.52, 0.2, 0.03, 0.26], [-0.69, 0, 0.52, 0.03, 0.5, 0.26], [0.69, 0, 0.52, 0.03, 0.5, 0.26]]);
 rods('BarbellBar', [[0, 0, 0, 0.028, 1.56, 'x']], 8);
 rods('BarbellPlates', [-1, 1].flatMap((side) => [[side * 0.6, 0, 0, 0.23, 0.08, 'x'], [side * 0.69, 0, 0, 0.16, 0.07, 'x']]), 14);
+
+// The laboratory (Pulse): a round white building with a dome, a mast and a light that turns.
+await lathe('LabWall', [[0, -0.15], [0.62, -0.15], [0.62, 0.62], [0.67, 0.64], [0.67, 0.72], [0, 0.72]], { sides: 18 });
+await lathe('LabDome', [[0, 0.7], [0.56, 0.7], [0.53, 0.86], [0.43, 1.02], [0.27, 1.13], [0.1, 1.175], [0, 1.18]], { sides: 18 });
+boxes('LabTrim', [[0, 0.6, 0.2, 0.5, 0.2, 0.74], [0, 0.66, 0.6, 0.6, 0.3, 0.07], [0, 0, 1.24, 0.12, 0.12, 0.14]]);
+boxes('LabDoor', [[0, 0.705, 0.18, 0.32, 0.03, 0.66]]);
+boxes('LabWindows', [[0.605, 0.2, 0.36, 0.06, 0.24, 0.24], [-0.605, 0.2, 0.36, 0.06, 0.24, 0.24], [0.43, -0.44, 0.36, 0.24, 0.1, 0.24], [-0.43, -0.44, 0.36, 0.24, 0.1, 0.24]]);
+rods('LabMast', [[0, 0, 1.45, 0.022, 0.4], [0, 0, 1.42, 0.02, 0.44, 'x'], [0, 0, 1.55, 0.02, 0.28, 'x']], 8);
+await lathe('LabLight', [[0, -0.1], [0.07, -0.07], [0.1, 0], [0.07, 0.07], [0, 0.1]], { sides: 10 });
+
+// The mailbox: its flag has the origin at the hinge.
+rods('MailPost', [[0, 0, 0.24, 0.045, 0.78]], 8);
+boxes('MailBody', [[0, 0, 0.72, 0.3, 0.5, 0.22]]);
+rods('MailTop', [[0, 0, 0.82, 0.15, 0.5, 'y']], 14);
+boxes('MailDoor', [[0, 0.255, 0.74, 0.22, 0.02, 0.2], [0, 0.275, 0.8, 0.07, 0.03, 0.03]]);
+boxes('MailFlag', [[0, 0, 0.1, 0.025, 0.035, 0.24], [0, 0.055, 0.19, 0.025, 0.13, 0.09]]);
 
 return D.objects.map((ob) => ({ name: ob.name, faces: ob.data.polygons.length }));

@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 test('walk to the cloud, create a bucket and wake the planet', async ({ page, isMobile }, info) => {
   const problems: string[] = [];
   page.on('console', (message) => {
-    const known = /THREE.Clock: This module|PCFSoftShadowMap has been removed/; // Both come from inside React Three Fiber 9.
+    // The first two come from inside React Three Fiber 9; the others say that a browser without WebGPU gets WebGL2.
+    const known = /THREE.Clock: This module|PCFSoftShadowMap has been removed|running under WebGL2 backend|WebGPU is disabled/;
     if (['error', 'warning'].includes(message.type()) && !known.test(message.text())) problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
@@ -50,7 +51,7 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
   await expect(command).toBeVisible();
   await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
   const { width, height } = page.viewportSize()!;
-  if (isMobile) await page.touchscreen.tap(40, height * 0.6);
+  if (isMobile) await page.touchscreen.tap(40, height * 0.47);
   else await page.mouse.click(width * 0.2, height * 0.8);
   await page.waitForTimeout(700);
   await shot('7-away');
@@ -91,7 +92,8 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   expect(problems).toEqual([]);
 });
 
-test('visit the house, the bank and the gym', async ({ page, isMobile }, info) => {
+test('visit every building', async ({ page, isMobile }, info) => {
+  test.setTimeout(90_000);
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -139,5 +141,20 @@ test('visit the house, the bank and the gym', async ({ page, isMobile }, info) =
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1200);
   await shot('4-outside');
+
+  await go('Laboratorio');
+  await page.getByLabel('Escribe algo y luego cambia el backend').fill('a medias');
+  await page.getByRole('button', { name: 'Cambiar el backend' }).click();
+  await page.getByRole('button', { name: 'Cambiar por uno roto' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Responde el backend' })).toHaveText('Responde el backend versión 2. La nueva versión falló y no entró. Tu texto sigue ahí.');
+  await expect(page.getByLabel('Escribe algo y luego cambia el backend')).toHaveValue('a medias');
+  await page.waitForTimeout(500);
+  await shot('5-lab');
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+
+  await go('Buzón');
+  await expect(page.getByRole('region', { name: 'Contacto' }).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/leonardo-glez-dev/');
+  await page.waitForTimeout(500);
+  await shot('6-mailbox');
   expect(problems).toEqual([]);
 });
