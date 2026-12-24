@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WebGPURenderer } from 'three/webgpu';
 import { createGame } from './core/game';
-import { NIGHT } from './core/shading';
+import { world } from './core/shading';
 import Sky from './core/Sky';
 import Traveller from './core/Traveller';
 import { useControls } from './core/useControls';
@@ -10,8 +10,8 @@ import { STATION } from './nubi/layout';
 import NubiPlanet from './nubi/NubiPlanet';
 import Terminal from './nubi/Terminal';
 
-/** Most pixels a frame may have, by device: a big screen gets fewer pixels per point, not a slower game. */
-const PIXELS = { high: 3.4e6, low: 1.5e6 };
+/** Screen points per drawn pixel: the world is drawn small and enlarged without smoothing, as pixel art. */
+const pixelSize = () => Math.min(4, Math.max(2, Math.round(innerHeight / 420)));
 
 function readDevice() {
   const query = new URLSearchParams(location.search);
@@ -25,7 +25,7 @@ function readDevice() {
   };
 }
 
-/** Lowers the resolution when frames run long. ponytail: it never goes back up; reload to retry. */
+/** Makes the pixels bigger when frames run long. ponytail: it never goes back up; reload to retry. */
 function KeepPace() {
   const setDpr = useThree((state) => state.setDpr);
   const seen = useRef({ frames: 0, time: 0 });
@@ -37,7 +37,7 @@ function KeepPace() {
     if (current.frames < 90) return;
     const average = (current.time / current.frames) * 1000;
     gl.domElement.dataset.ms = average.toFixed(1);
-    if (average > 21 && viewport.dpr > 0.6) setDpr(Math.max(0.6, viewport.dpr * 0.85));
+    if (average > 21 && viewport.dpr > 0.26) setDpr(1 / (Math.round(1 / viewport.dpr) + 1));
     seen.current = { frames: 0, time: 0 };
   });
   return null;
@@ -83,10 +83,7 @@ export default function Experience() {
     return () => window.removeEventListener('keydown', onKey);
   }, [near, open]);
 
-  const dpr = useMemo(() => {
-    const budget = device.high ? PIXELS.high : PIXELS.low;
-    return Math.min(devicePixelRatio, 2, Math.sqrt(budget / (innerWidth * innerHeight)));
-  }, [device]);
+  const dpr = useMemo(() => 1 / pixelSize(), []);
 
   if (!device.supported) {
     return <p className="notice">Este navegador no puede dibujar el planeta en 3D. <a href="#nubi">Lee sobre Nubi aquí abajo</a>.</p>;
@@ -96,10 +93,10 @@ export default function Experience() {
     <>
       <div ref={stage} className="stage" data-ready={ready || undefined} data-awake={awake || undefined}>
         <Canvas
-          flat dpr={dpr} aria-hidden="true" scene={{ background: NIGHT }}
+          flat dpr={dpr} aria-hidden="true" scene={{ background: world.sky.value }}
           camera={{ fov: 38, near: 0.5, far: 200, position: [0, 15, 6] }}
           gl={async ({ canvas }) => {
-            const renderer = new WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: device.high, forceWebGL: device.forceWebGL, powerPreference: 'high-performance' });
+            const renderer = new WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: false, forceWebGL: device.forceWebGL, powerPreference: 'high-performance' });
             await renderer.init();
             (canvas as HTMLCanvasElement).dataset.backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2';
             return renderer;

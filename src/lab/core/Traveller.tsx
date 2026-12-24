@@ -4,14 +4,15 @@ import { MathUtils, Matrix4, Raycaster, Sphere, Vector3, type Group, type Mesh, 
 import { OBSTACLES, REACH, STATION } from '../nubi/layout';
 import type { Game } from './game';
 import { groundAt, RADIUS, standing } from './ground';
+import { Part } from './Instances';
 import { useModels } from './models';
-import { EMBER, glow, matte, world } from './shading';
+import { EMBER, glow, matte, outline, world } from './shading';
 import { directionTo, pushOut, steer, walk } from './sphere';
 
 /** Metres a second: a lap of the planet takes about 20 seconds. */
 const SPEED = 2.2;
 /** How far above and behind the camera sits, on a landscape screen. */
-const CAMERA = { above: 5.5, behind: 5.7 };
+const CAMERA = { above: 4.9, behind: 5.4 };
 
 const planet = new Sphere(new Vector3(), RADIUS);
 const raycaster = new Raycaster();
@@ -33,13 +34,13 @@ export default function Traveller({ game, calm, onNear }: Props) {
   const marker = useRef<Mesh>(null!);
 
   const materials = useMemo(() => ({
-    skin: matte('#c98f68'), hair: matte('#1b181b'), shirt: matte('#c4cad8'), jeans: matte('#6486ab'), trainers: matte('#d3d7e0'),
-    dark: matte('#0c0d12'), metal: matte('#2c3650'),
-    flame: glow('#ffb066', 1.5), eyes: glow('#dfe9ff'), marker: glow(EMBER),
+    skin: matte('#e0a078'), hair: matte('#3a3131'), shirt: matte('#e9ecf2'), jeans: matte('#7ba3cb'), trainers: matte('#eef0f4'),
+    dark: matte('#23222a'), metal: matte('#4a4a58'), flame: glow('#ffc46b', 1.2), marker: glow(EMBER),
+    line: outline('#2c2a3f'), warm: outline('#7a3a2c'),
   }), []);
 
   const motion = useRef({
-    pace: 0, stride: 0, stuck: 0, near: false, zoom: 1,
+    pace: 0, stride: 0, stuck: 0, near: false, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
     facing: game.walker.heading.clone(), up: game.walker.up.clone(), view: game.walker.view.clone(), last: new Vector3(),
   }).current;
 
@@ -114,7 +115,7 @@ export default function Traveller({ game, calm, onNear }: Props) {
     // What every material reads.
     world.feet.value.copy(walker.up).multiplyScalar(groundAt(walker.up));
     side.crossVectors(motion.view, motion.up);
-    world.moon.value.copy(motion.up).multiplyScalar(0.55).addScaledVector(side, -0.75).addScaledVector(motion.view, 0.45).normalize();
+    world.sun.value.copy(motion.up).multiplyScalar(0.55).addScaledVector(side, -0.75).addScaledVector(motion.view, 0.45).normalize();
     lantern.current.updateWorldMatrix(true, false);
     world.lantern.value.set(0, -0.14, 0).applyMatrix4(lantern.current.matrixWorld);
   });
@@ -122,40 +123,41 @@ export default function Traveller({ game, calm, onNear }: Props) {
   return (
     <>
       <group ref={body} matrixAutoUpdate={false}>
-        {[-0.075, 0.075].map((x, i) => (
-          <group key={x} ref={(leg) => void (legs.current[i] = leg)} position={[x, 0.42, 0]}>
-            <mesh geometry={model('Trouser')} material={materials.jeans} />
-            <mesh geometry={model('Trainer')} material={materials.trainers} />
+        {[-0.078, 0.078].map((x, i) => (
+          <group key={x} ref={(leg) => void (legs.current[i] = leg)} position={[x, 0.56, 0]}>
+            <Part geometry={model('Trouser')} material={materials.jeans} line={materials.line} />
+            <Part geometry={model('Trainer')} material={materials.trainers} line={materials.line} />
           </group>
         ))}
         <group ref={torso}>
-          <mesh geometry={model('Shirt')} material={materials.shirt} />
-          <mesh geometry={model('Head')} material={materials.skin} />
-          <mesh geometry={model('Hair')} material={materials.hair} />
-          {[-0.046, 0.046].map((x) => (
-            <group key={x} position={[x, 0.925, -0.122]}>
-              <mesh material={materials.dark} scale={[1, 1.25, 0.6]}><sphereGeometry args={[0.0135, 10, 8]} /></mesh>
-              <mesh material={materials.hair} position={[0, 0.034, 0]} rotation={[0, 0, x * -3]}><boxGeometry args={[0.044, 0.011, 0.014]} /></mesh>
+          <Part geometry={model('Shirt')} material={materials.shirt} line={materials.line} />
+          <Part geometry={model('Head')} material={materials.skin} line={materials.warm} />
+          <Part geometry={model('Hair')} material={materials.hair} line={materials.line} />
+          {[-0.045, 0.045].map((x) => (
+            <group key={x} position={[x, 1.075, -0.118]}>
+              <mesh material={materials.dark} scale={[1, 1.3, 0.6]}><sphereGeometry args={[0.018, 10, 8]} /></mesh>
+              <mesh material={materials.hair} position={[0, 0.036, 0]} rotation={[0, 0, x * -3]}><boxGeometry args={[0.048, 0.014, 0.016]} /></mesh>
             </group>
           ))}
-          <group ref={freeArm} position={[-0.148, 0.7, 0]}>
+          <group ref={freeArm} position={[-0.155, 0.88, 0]}>
             <group rotation={[0, 0, -0.2]}>
-              <mesh geometry={model('Sleeve')} material={materials.shirt} />
-              <mesh geometry={model('Forearm')} material={materials.skin} />
+              <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
+              <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
               <mesh geometry={model('Watch')} material={materials.dark} />
             </group>
           </group>
-          <group position={[0.148, 0.7, 0]} rotation={[1.1, 0, 0.2]}>
-            <mesh geometry={model('Sleeve')} material={materials.shirt} />
-            <mesh geometry={model('Forearm')} material={materials.skin} />
+          <group position={[0.155, 0.88, 0]} rotation={[1.1, 0, 0.2]}>
+            <Part geometry={model('Sleeve')} material={materials.shirt} line={materials.line} />
+            <Part geometry={model('Forearm')} material={materials.skin} line={materials.warm} />
           </group>
-          <group ref={lantern} position={[0.21, 0.57, -0.265]}>
-            <mesh geometry={model('LanternFrame')} material={materials.metal} />
+          <group ref={lantern} position={[0.225, 0.73, -0.32]}>
+            <Part geometry={model('LanternFrame')} material={materials.metal} line={materials.line} />
             <mesh geometry={model('LanternBase')} material={materials.metal} />
             <mesh geometry={model('LanternGlow')} material={materials.flame} />
           </group>
         </group>
       </group>
+
       <mesh ref={marker} material={materials.marker} visible={false}><ringGeometry args={[0.13, 0.165, 32]} /></mesh>
     </>
   );

@@ -5,7 +5,7 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 ## Specs
 - S1. "me gustaria que se caminara sobre un planeta como el principito": the character walks all the way around a small sphere. Controls never flip, and there is no pole where they break.
 - S2. "un tipo de juego 3d en donde se pueda mover el personaje en un mundo visto desde arriba": raised, tilted follow camera that shows the curve of the horizon. Keyboard (WASD/arrows), click or tap to walk, drag to steer.
-- S3. "no 2d no blanco y negro, tampoco demasiado color": deep blue night, cobalt glass; orange only for the lantern and whatever is switched on.
+- S3. Look of the user's picture (L6): a 3D world finished as pixel art, with green grass, a pond, a cobbled path, a cottage, a stall and round trees; Leo with natural proportions. Same game underneath.
 - S4. "que cada repo sea como un mundo": Nubi planet with glass clouds. A simulated AWS command creates a bucket inside the main cloud, and the planet lights up. The simulation is labelled as such.
 - S5. Agreed in the proposal: Astro + React island, React Three Fiber 9, `WebGPURenderer` + TSL with WebGL2 fallback and no compute; no physics engine; Baku for models; all information also in HTML; keyboard access; reduced motion; lower quality on weak devices.
 - S6. Assumption: UI copy is in Spanish, like the current portfolio. Code and docs in English.
@@ -16,6 +16,7 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 - [x] T1 (S1, S4): sphere walking and AWS command logic, pure and tested first. Route: inline. Commit 95ead00; RED (modules missing), then 9 pass.
 - [x] T2 (S3, S7): models built with Baku and exported to GLB. Route: inline. Commit 40f4068, revised with T3.
 - [x] T3 (S1-S6): Astro page, scene, controls, terminal. Route: inline.
+- [x] T5 (S3): pixel-art look and new models. Route: inline. Browser tests pass; see L7.
 - [ ] T4 (S1-S6): check in desktop and phone-sized browsers, WebGPU and WebGL2. Route: inline. Desktop done; a real phone is pending (user).
 
 ## Log
@@ -24,3 +25,6 @@ Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun 
 - L3 (2026-12-24): checks. Unit tests 9 pass. Playwright: desktop WebGPU, desktop WebGL2 with reduced motion and phone-sized WebGL2 pass (the keyboard walk is skipped on phone). User's Chrome: WebGPU, 9.1 ms a frame at 2265x1501 on an M1 Pro. Phone emulation runs on the Mac's GPU, so it says nothing about a phone's speed.
 - L4 (2026-12-24): open points. JavaScript is about 0.5 MB gzipped, over the 350 KB hoped for: React Three Fiber 9 also brings in the WebGL renderer. The GLB is 538 KB uncompressed.
 - Next step: the user tries it on a real phone; then decide on size work and the next planet.
+- L5 (2026-12-24, user, verbatim, with a character sheet): "podemos hacer este el main caracter?" Done: Leo in 3D, without the shoe logo.
+- L6 (2026-12-24, user, verbatim, with a picture of a green pixel-art planet: pond, cobbled path, cottage, market stall, round trees): "mira que te parece un diseo asi" and "no se puede hacer el  juego un modelado mas como el diseño que te pase? mas leal a la imagen pero con el mismo estilo de juego que esta creando?". Replaces S3. The night look is kept at the tag `night-version`. Assumption: the planet starts at dusk and the bucket brings the picture's daylight.
+- L7 (2026-12-24): the pixel look comes from drawing at one half to one quarter of the screen's points and enlarging without smoothing, light in flat steps, and an outline made from a slightly larger copy of each shape. Ground, path and pond are painted in the ground's shader. Lamps and reeds are gone; the first bucket now brings daylight. Models: 488524 bytes gzipped, still to be reduced. Slow devices get bigger pixels.

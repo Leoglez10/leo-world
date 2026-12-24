@@ -1,5 +1,5 @@
 :root {
-  --night: #060b1a;
+  --night: #22355c;
   --panel: #0c1530;
   --line: #2b417f;
   --text: #e9eefc;
@@ -49,7 +49,7 @@ kbd { font: 600 0.8em var(--mono); margin-left: 0.35rem; padding: 0.05rem 0.4rem
   position: absolute; inset: auto var(--edge) max(1.75rem, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap;
   gap: 0.6rem 1rem; align-items: center; justify-content: center; text-align: center; pointer-events: none;
 }
-.prompt p { color: var(--soft); text-shadow: 0 0 0.6rem var(--night); }
+.prompt p { color: var(--text); background: var(--panel); border-radius: 0.4rem; padding: 0.3rem 0.8rem; }
 .prompt button { pointer-events: auto; }
 .touch { display: none; }
 @media (pointer: coarse) { .touch { display: inline; } .keys { display: none; } }
@@ -94,3 +94,10 @@ dt { flex: 0 0 8rem; color: var(--soft); }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .stage[data-ready] { transition: none; } }
+
+/* The world is drawn small and enlarged with hard edges. */
+.stage canvas { image-rendering: pixelated; }
+/* Once the sky is bright, the words over it turn dark. */
+.intro, .intro p { transition: color 1.2s 1.4s; }
+.world:has(.stage[data-awake]) :is(.intro, .intro p) { color: #14233f; }
+.world:has(.stage[data-awake]) .intro a { text-decoration-color: #14233f; }

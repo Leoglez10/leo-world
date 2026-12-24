@@ -1,6 +1,6 @@
 # Luz propia
 
-Prototype of Leonardo González's next portfolio: small dark planets you walk around and switch on. This first one is [Nubi](https://github.com/Leoglez10/nubi).
+Prototype of Leonardo González's next portfolio: small pixel-art planets you walk around; each starts at dusk and gets its daylight when you solve it. This first one is [Nubi](https://github.com/Leoglez10/nubi).
 
 ```sh
 bun install

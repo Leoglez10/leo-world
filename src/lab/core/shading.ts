@@ -1,151 +1,180 @@
 import {
-  abs, acos, cameraPosition, clamp, color, dot, float, Fn, length, mix, mx_noise_float, normalize, normalView, normalWorld,
-  positionViewDirection, positionWorld, pow, reflect, screenUV, sin, smoothstep, time, uniform, vec2, vec3, viewportSharedTexture,
+  abs, acos, clamp, color, dot, float, floor, Fn, fract, length, max, min, mix, mx_noise_float, mx_worley_noise_float, normalize,
+  normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, step, time, uniform, vec3,
 } from 'three/tsl';
-import { AdditiveBlending, BackSide, Color, MeshBasicNodeMaterial, Vector3, type Node } from 'three/webgpu';
+import { BackSide, Color, DoubleSide, MeshBasicNodeMaterial, Vector3, type Node } from 'three/webgpu';
 
-/** Written once a frame by the traveller; every material reads them. */
+/** The sky before and after the planet wakes. */
+export const DUSK = new Color('#22355c');
+export const DAY = new Color('#a8d3ea');
+
+/** Written once a frame; every material reads them. */
 export const world = {
   lantern: uniform(new Vector3(0, 8, 0)),
-  moon: uniform(new Vector3(0, 1, 0)),
-  /** Centre of the wave of light, and how far (radians) it has spread. */
+  sun: uniform(new Vector3(0, 1, 0)),
+  /** Centre of the wave of daylight, and how far (radians) it has spread. */
   origin: uniform(new Vector3(0, 1, 0)),
   wave: uniform(-1),
   /** 0 with reduced motion. */
   sway: uniform(1),
   /** Where the traveller stands, for their shadow. */
   feet: uniform(new Vector3(0, 7, 0)),
+  sky: uniform(DUSK.clone()),
+  /** Width of the outlines in metres: about one drawn pixel. */
+  line: uniform(0.015),
 };
+
+type Vec3 = Node<'vec3'>;
+type Float = Node<'float'>;
 
 export const EMBER = '#ff8a3a';
 /** Colours as plain vectors, so they mix with everything else. */
-const tone = (hex: string) => vec3(color(hex) as unknown as Node<'vec3'>);
-const ember = tone(EMBER);
-const cobalt = tone('#4d78e6');
+const tone = (hex: string) => vec3(color(hex) as unknown as Vec3);
 
-/** 0 before the wave has reached this point of the planet, 1 after. */
-export const awake = Fn(() => {
-  const angle = acos(clamp(dot(normalize(positionWorld), world.origin), -1, 1));
-  return smoothstep(world.wave, world.wave.sub(0.35), angle);
+/** Dusk is 0 and day is 1, with a hard, slightly ragged edge where the wave passes. */
+const awake = Fn(() => {
+  const up = normalize(positionWorld);
+  const angle = acos(clamp(dot(up, world.origin), -1, 1)).add(mx_noise_float(up.mul(12)).mul(0.05));
+  return step(angle, world.wave).mul(0.5).add(step(angle, world.wave.sub(0.14)).mul(0.5));
 });
 
-/** A bright ring at the front of the wave. */
-const waveFront = Fn(() => {
-  const angle = acos(clamp(dot(normalize(positionWorld), world.origin), -1, 1));
-  return smoothstep(0.16, 0, abs(angle.sub(world.wave))).mul(smoothstep(3.3, 2.2, world.wave)).mul(smoothstep(0, 0.1, world.wave));
-});
-
-/** Moonlight, a cold sky and the lantern: three lights worked out here, so no material needs a light loop or shadow map. */
-const lit = (albedo: Node<'vec3'>) => {
-  const moon = dot(normalWorld, world.moon).mul(0.5).add(0.5);
-  const toLantern = world.lantern.sub(positionWorld);
-  const distance = length(toLantern);
-  const facing = dot(normalWorld, toLantern.div(distance)).mul(0.6).add(0.4).max(0);
-  const reach = smoothstep(4.4, 0.1, distance).pow(2.2).mul(facing);
-  // Firelight reads the brightness of a surface, not its blue: multiplied by blue it would turn purple.
-  const brightness = dot(albedo, vec3(0.3, 0.5, 0.2));
-  // It levels off, so a white shirt next to the flame keeps its folds.
-  const caught = brightness.mul(5.5).add(0.05);
-  return albedo.mul(moon.mul(moon).mul(vec3(0.7, 0.82, 1.08)).add(0.05)).mul(float(1).sub(reach.mul(0.6)))
-    .add(mix(ember, albedo.div(brightness.add(0.02)).mul(ember), 0.45).mul(reach).mul(caught.div(caught.mul(0.9).add(1))));
+/** Everything is lit in flat steps, like pixel art: highlight, base and shade, then the time of day and the lantern. */
+const lit = (albedo: Vec3, grain: Float | number = 0) => {
+  const light = dot(normalWorld, world.sun).add(grain);
+  const shaded = mix(albedo.mul(vec3(0.36, 0.5, 0.62)), albedo, step(-0.05, light));
+  const base = mix(shaded, albedo.mul(vec3(1.3, 1.24, 1.05)), step(0.62, light));
+  const day = awake();
+  const distance = length(world.lantern.sub(positionWorld));
+  const reach = step(distance, 0.75).mul(0.35).add(step(distance, 1.35).mul(0.3)).add(step(distance, 2.1).mul(0.2)).mul(day.oneMinus());
+  return base.mul(mix(vec3(0.36, 0.47, 0.72), vec3(1), day)).add(albedo.mul(tone('#ffb870')).mul(reach));
 };
 
-const facingViewer = () => clamp(dot(normalView, positionViewDirection), 0, 1);
-
-export function matte(hex: string) {
+const paint = (albedo: Vec3, grain?: Float) => {
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = lit(tone(hex)).add(cobalt.mul(pow(float(1).sub(facingViewer()), 4)).mul(0.25));
+  material.colorNode = lit(albedo, grain);
+  return material;
+};
+
+export const matte = (hex: string) => paint(tone(hex));
+
+/** Clusters of leaves: the noise breaks the edges of the light steps. */
+export const leaves = (hex: string) => paint(tone(hex), mx_noise_float(positionWorld.mul(9)).mul(0.75));
+
+export function tufts(hex: string) {
+  const material = matte(hex);
+  material.side = DoubleSide;
+  const bend = sin(time.mul(1.6).mul(world.sway).add(positionWorld.x.mul(2))).mul(0.02);
+  material.positionNode = positionLocal.add(vec3(1, 0, 1).mul(bend).mul(smoothstep(0, 0.2, positionGeometry.y)));
   return material;
 }
 
-/** Something that gives light. `shape` darkens it towards its edges, for things big enough to look flat. */
-export function glow(hex: string, strength = 1, shape = 0) {
+/** Something that gives light. */
+export function glow(hex: string, strength = 1) {
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = tone(hex).mul(strength).mul(float(1).sub(float(1).sub(facingViewer()).mul(shape)));
+  material.colorNode = tone(hex).mul(strength);
   return material;
 }
 
-/** The soil: dark stone with glassy patches. Lamps warm the ground around them once the wave has passed. */
-export function groundMaterial(lamps: readonly Vector3[]) {
+/** Overlapping rows of tiles, following the slope of the roof. */
+export function tiles() {
+  const row = positionGeometry.y.div(0.085);
+  const across = fract(positionGeometry.z.div(0.15).add(floor(row).mul(0.5)));
+  const gap = max(step(fract(row), 0.22), step(across, 0.13));
+  return paint(mix(tone('#d0543f'), tone('#a43a35'), gap));
+}
+
+/** The stall's cloth: cream on top, red stripes on the front. */
+export function awning() {
+  const stripe = step(0.5, fract(positionGeometry.x.div(0.22))).mul(step(positionGeometry.y, 0.86));
+  return paint(mix(tone('#ece0b4'), tone('#d9574a'), stripe));
+}
+
+export function planks(hex: string) {
+  return paint(mix(tone(hex), tone(hex).mul(0.5), step(fract(positionGeometry.x.div(0.083)), 0.18)));
+}
+
+/** Windows: someone is home until the day arrives. */
+export function windows() {
+  const material = new MeshBasicNodeMaterial();
+  material.colorNode = mix(tone('#ffc873'), lit(tone('#4a3b3a')), awake());
+  return material;
+}
+
+/** A dark line around a shape: the same shape, a pixel larger and seen from the inside. */
+export function outline(hex: string) {
+  const material = new MeshBasicNodeMaterial({ side: BackSide });
+  material.positionNode = positionLocal.add(normalize(normalLocal).mul(world.line));
+  material.colorNode = tone(hex).mul(mix(vec3(0.4, 0.5, 0.75), vec3(1), awake()));
+  return material;
+}
+
+export function shadowMaterial() {
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  material.colorNode = tone('#1d4a3c');
+  material.opacityNode = float(0.42);
+  return material;
+}
+
+/** Soft cloud, translucent so that the bucket shows through. */
+export function cloudMaterial(opacity: number) {
+  const material = new MeshBasicNodeMaterial({ transparent: true });
+  const light = dot(normalWorld, world.sun);
+  const puff = mix(mix(tone('#b4d0ec'), tone('#dcebf8'), step(-0.05, light)), tone('#ffffff'), step(0.55, light));
+  // An outline shape would show through the back, so the edge is found from the angle of view.
+  const edge = step(dot(normalView, positionViewDirection), 0.3);
+  material.colorNode = mix(puff, tone('#5b86bd'), edge).mul(mix(vec3(0.3, 0.42, 0.75), vec3(1), awake()));
+  material.opacityNode = mix(float(opacity), float(1), edge);
+  return material;
+}
+
+type Pond = { up: Vector3; radius: number };
+
+/** Grass, the cobbled path and the pond, all painted on the ground: positions are directions from the planet's centre. */
+export function groundMaterial(path: readonly Vector3[], pond: Pond) {
   const material = new MeshBasicNodeMaterial();
   const up = normalize(positionWorld);
-  const broad = mx_noise_float(up.mul(3.2)).mul(0.5).add(0.5);
-  const fine = mx_noise_float(up.mul(26)).mul(0.5).add(0.5);
-  const soil = mix(tone('#1a2233'), tone('#36435f'), smoothstep(0.3, 0.75, broad)).mul(fine.mul(0.45).add(0.75));
+  const at = (v: Vector3) => vec3(v.x, v.y, v.z);
 
-  let pools: Node<'float'> = float(0);
-  for (const lamp of lamps) pools = pools.add(smoothstep(0.24, 0, length(up.sub(vec3(lamp.x, lamp.y, lamp.z)))).pow(2));
+  const patches = mx_noise_float(up.mul(5)).add(mx_noise_float(up.mul(22)).mul(0.35));
+  const blades = step(0.52, mx_noise_float(up.mul(vec3(95, 60, 95))));
+  let ground: Vec3 = mix(tone('#76b244'), tone('#93c653'), step(0.12, patches));
+  ground = mix(ground, tone('#5d9f42'), step(patches, -0.3));
+  ground = mix(ground, tone('#5a9a40'), blades);
 
-  const rim = pow(float(1).sub(facingViewer()), 3);
-  material.colorNode = lit(soil)
-    .add(ember.mul(pools).mul(awake()).mul(dot(soil, vec3(0.3, 0.5, 0.2)).mul(5).add(0.05)))
-    .add(cobalt.mul(waveFront()).mul(0.55))
-    .add(soil.mul(awake()).mul(0.45))
-    .add(cobalt.mul(rim).mul(0.22))
-    .mul(smoothstep(0.1, 0.42, length(world.feet.sub(positionWorld))).mul(0.6).add(0.4));
+  // Path: distance to a closed line of short segments.
+  let away: Float = float(10);
+  path.forEach((start, i) => {
+    const run = path[(i + 1) % path.length]!.clone().sub(start);
+    const offset = up.sub(at(start));
+    const along = clamp(dot(offset, at(run)).div(run.lengthSq()), 0, 1);
+    away = min(away, length(offset.sub(at(run).mul(along))));
+  });
+  away = away.add(mx_noise_float(up.mul(30)).mul(0.008));
+  const stones = mx_worley_noise_float(up.mul(27));
+  const shade = mx_noise_float(up.mul(16));
+  const cobble = mix(mix(tone('#c9b797'), tone('#dccdb0'), step(0.1, shade)), tone('#a08a6e'), step(0.52, stones));
+  ground = mix(ground, tone('#4c8a3c'), step(away, 0.066));
+  ground = mix(ground, cobble, step(away, 0.056));
+
+  // Pond: a wobbly circle with an earth bank, a pale edge and drifting glints.
+  const shore = length(up.sub(at(pond.up))).add(mx_noise_float(up.mul(7)).mul(0.055)).sub(pond.radius);
+  const drift = time.mul(0.12).mul(world.sway);
+  const ripple = step(0.42, mx_noise_float(vec3(up.x.mul(16).add(drift), up.y.mul(16), up.z.mul(60))));
+  let water: Vec3 = mix(tone('#4a92d2'), tone('#66b3e2'), step(shore.add(mx_noise_float(up.mul(9)).mul(0.05)), -0.075));
+  water = mix(water, tone('#a5dbf2'), max(ripple, step(-0.014, shore)));
+  ground = mix(ground, tone('#4c8a3c'), step(shore, 0.026));
+  ground = mix(ground, tone('#8a5a3a'), step(shore, 0.018));
+
+  const feet = step(length(world.feet.sub(positionWorld)), 0.24).mul(0.45).oneMinus();
+  const front = step(abs(acos(clamp(dot(up, world.origin), -1, 1)).sub(world.wave)), 0.03).mul(step(0.02, world.wave));
+  material.colorNode = mix(lit(ground, patches.mul(0.12)).mul(feet), lit(water, 0.3), step(shore, 0)).add(tone('#fff0b0').mul(front).mul(0.6));
   return material;
 }
 
-/** Reeds answer to the lantern: they light up as it passes, and stay on once the planet wakes. */
-export function reedMaterial() {
+/** Stars and far planets fade into the sky as it brightens. */
+export function distant(hex: string, fade: number) {
   const material = new MeshBasicNodeMaterial();
-  const height = length(positionWorld).sub(7).div(0.7).clamp(0, 1);
-  const near = smoothstep(2.3, 0.3, length(world.lantern.sub(positionWorld)));
-  const breath = sin(time.mul(1.4).mul(world.sway).add(positionWorld.x.mul(3)).add(positionWorld.z.mul(2))).mul(0.15).add(0.85);
-  const tip = height.pow(2);
-  material.colorNode = lit(tone('#3f4f74'))
-    .add(ember.mul(near).mul(tip).mul(0.9))
-    .add(cobalt.mul(awake()).mul(tip).mul(breath).mul(0.9));
-  return material;
-}
-
-/** Lamp bulbs: cold glass until the wave arrives. */
-export function bulbMaterial() {
-  const material = new MeshBasicNodeMaterial();
-  material.colorNode = mix(lit(tone('#6d7fa8')), tone('#ffb46a').mul(1.25), awake());
-  return material;
-}
-
-/**
- * Blown glass without a transmission pass: it bends what is already on screen, tints it by thickness and draws the
- * rim and the highlights. `refract` off skips the screen copy for weaker devices.
- */
-export function glassMaterial({ refract, core = 0 }: { refract: boolean; core?: number }) {
-  const material = new MeshBasicNodeMaterial({ transparent: true });
-  const facing = facingViewer();
-  const rim = pow(float(1).sub(facing), 2.4);
-
-  const toEye = normalize(cameraPosition.sub(positionWorld));
-  const bounce = reflect(toEye.negate(), normalWorld);
-  const moonGlint = pow(clamp(dot(bounce, world.moon), 0, 1), 60);
-  const lanternOffset = world.lantern.sub(positionWorld);
-  const lanternGlint = pow(clamp(dot(bounce, normalize(lanternOffset)), 0, 1), 18).mul(smoothstep(6, 0.5, length(lanternOffset)));
-
-  const on = awake();
-  const surface = cobalt.mul(rim).mul(0.95)
-    .add(vec3(0.75, 0.86, 1).mul(moonGlint).mul(0.9))
-    .add(ember.mul(lanternGlint).mul(1.3))
-    .add(tone('#7f9ff0').mul(on).mul(rim.mul(0.5).add(0.05)))
-    .add(tone('#ffb070').mul(on).mul(pow(facing, 3)).mul(core));
-
-  if (refract) {
-    const behind = viewportSharedTexture(screenUV.add(normalView.xy.mul(vec2(-0.045, 0.045)).mul(float(1).sub(facing)))).rgb;
-    const tint = mix(vec3(0.75, 0.86, 1), vec3(0.42, 0.58, 1), facing);
-    material.colorNode = behind.mul(tint).mul(1.1).add(tone('#1c2f66').mul(facing.mul(0.4).add(0.1)).mul(on.mul(0.7).oneMinus())).add(surface);
-  } else {
-    material.colorNode = tone('#1c2f66').add(surface);
-    material.opacityNode = mix(float(0.42), float(0.95), rim);
-  }
-  return material;
-}
-
-export const NIGHT = new Color('#060b1a');
-
-/** Thin air around the planet, drawn on the inside of a slightly larger sphere: brightest at the ground, gone at the edge. */
-export function airMaterial() {
-  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: BackSide, blending: AdditiveBlending });
-  const depth = clamp(dot(normalView, positionViewDirection).negate(), 0, 1);
-  material.colorNode = mix(tone('#3d568f'), tone('#7d8fc0'), awake().mul(0.6));
-  material.opacityNode = pow(depth, 2.6).mul(1.5).clamp(0, 0.75);
+  const day = smoothstep(0.3, 2.6, world.wave);
+  material.colorNode = mix(tone(hex), vec3(world.sky as unknown as Vec3), day.mul(fade));
   return material;
 }

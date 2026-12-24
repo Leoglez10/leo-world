@@ -1,33 +1,38 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
+import { CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
 import type { Game } from '../core/game';
-import { groundGeometry, RADIUS, standing, tangentAt } from '../core/ground';
-import { Instances } from '../core/Instances';
+import { groundGeometry, standing, tangentAt } from '../core/ground';
+import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
-import { airMaterial, bulbMaterial, glassMaterial, glow, groundMaterial, matte, reedMaterial, world } from '../core/shading';
-import { LAMP_MATRICES, LAMPS, REED_MATRICES, ROCK_MATRICES, SMALL_CLOUDS, STATION, STATION_FACING } from './layout';
+import { awning, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
+import { BUSHES, CLOUDS, HOUSE_MATRIX, PATH, POND, ROCKS, SHADOWS, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
 
 type Props = { game: Game; calm: boolean; high: boolean; awake: boolean };
 
-/** Glass clouds over dark stone. The first bucket wakes it: a wave of light leaves the main cloud and goes all the way round. */
+/** A small green planet at dusk. The first bucket brings the day: it leaves the main cloud and goes all the way round. */
 export default function NubiPlanet({ game, calm, high, awake }: Props) {
   const model = useModels();
+  const size = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
   const ground = useMemo(() => groundGeometry(high ? 48 : 30), [high]);
   const materials = useMemo(() => ({
-    air: airMaterial(),
-        ground: groundMaterial(LAMPS), rock: matte('#2f3a54'), reed: reedMaterial(), post: matte('#29334b'), bulb: bulbMaterial(),
-    glass: glassMaterial({ refract: high, core: 0.22 }), small: glassMaterial({ refract: high }), bucket: glow('#ff9a4c', 1.2, 0.75), thread: glow('#ff9a55'),
-  }), [high]);
+    ground: groundMaterial(PATH, POND), shadow: shadowMaterial(), tuft: tufts('#4f9440'),
+    leaf: leaves('#5da845'), bush: leaves('#6cb14a'), bark: matte('#8a5a3c'), rock: matte('#a59a8c'),
+    wall: matte('#efe3c6'), wood: matte('#a8733f'), door: planks('#96622f'), roof: tiles(), window: windows(), stone: matte('#9a9a9c'),
+    cloth: awning(), counter: matte('#b9793f'), cloud: cloudMaterial(0.42), small: cloudMaterial(0.85),
+    bucket: matte('#f08a3c'), thread: glow('#ff9a55'),
+    green: outline('#1f5140'), brown: outline('#4a2a24'),
+  }), []);
 
-  const station = useMemo(() => standing(new Matrix4(), STATION.up, STATION_FACING, 0.42), []);
-  const clouds = useMemo(() => SMALL_CLOUDS.map((cloud) => ({ ...cloud, matrix: standing(new Matrix4(), cloud.up, tangentAt(cloud.up, cloud.spin), 0.25) })), []);
-  const threadShape = useMemo(() => new CylinderGeometry(0.012, 0.012, 60, 5, 1, true).translate(0, 30, 0), []);
+  const clouds = useMemo(() => CLOUDS.map((cloud) => ({ ...cloud, matrix: standing(new Matrix4(), cloud.up, tangentAt(cloud.up, cloud.spin), 1.7) })), []);
+  const threadShape = useMemo(() => new CylinderGeometry(0.02, 0.02, 60, 5, 1, true).translate(0, 30, 0), []);
+  const disc = useMemo(() => new CircleGeometry(1, 20).rotateX(-Math.PI / 2), []);
   const floating = useRef<(Group | null)[]>([]);
-  const bucket = useRef<Mesh>(null!);
+  const bucket = useRef<Group>(null!);
   const thread = useRef<Mesh>(null!);
 
-  useFrame(({ clock }, frame) => {
+  useFrame(({ clock, camera }, frame) => {
     const delta = Math.min(frame, 0.05);
     if (awake) game.awakeFor = Math.max(0, game.awakeFor) + delta;
     const t = game.awakeFor;
@@ -36,6 +41,10 @@ export default function NubiPlanet({ game, calm, high, awake }: Props) {
     world.sway.value = calm ? 0 : 1;
     // Past pi the wave has met itself on the far side; the extra covers its soft edge.
     world.wave.value = t < 0 ? -1 : calm ? 4 : Math.min(4, Math.max(0, t - 0.9) * 0.95);
+    world.sky.value.lerpColors(DUSK, DAY, t < 0 ? 0 : calm ? 1 : MathUtils.smoothstep(t, 1, 3.4));
+    // One drawn pixel, at the distance of the traveller.
+    const metres = 2 * Math.tan(MathUtils.degToRad(19)) * camera.position.distanceTo(world.feet.value);
+    world.line.value = (metres / (size.height * dpr)) * 1.15;
 
     const grown = t < 0 ? 0 : calm ? 1 : MathUtils.smootherstep(t, 0, 0.9);
     bucket.current.visible = grown > 0;
@@ -52,25 +61,40 @@ export default function NubiPlanet({ game, calm, high, awake }: Props) {
 
   return (
     <>
-      <mesh geometry={ground} material={materials.ground} />
-      <mesh material={materials.air}><sphereGeometry args={[RADIUS * 1.24, 64, 40]} /></mesh>
-      <Instances matrices={ROCK_MATRICES} geometry={model('Rock')} material={materials.rock} />
-      <Instances matrices={REED_MATRICES} geometry={model('Reed')} material={materials.reed} />
-      <Instances matrices={LAMP_MATRICES} geometry={model('Post')} material={materials.post} />
-      <Instances matrices={LAMP_MATRICES} geometry={model('Bulb')} material={materials.bulb} />
+      <Part geometry={ground} material={materials.ground} line={materials.green} />
+      <Instances matrices={SHADOWS} geometry={disc} material={materials.shadow} />
+      <Instances matrices={TREES} geometry={model('Trunk')} material={materials.bark} line={materials.brown} />
+      <Instances matrices={TREES} geometry={model('Crown')} material={materials.leaf} line={materials.green} />
+      <Instances matrices={BUSHES} geometry={model('Bush')} material={materials.bush} line={materials.green} />
+      <Instances matrices={ROCKS} geometry={model('Rock')} material={materials.rock} line={materials.brown} />
+      <Instances matrices={TUFTS} geometry={model('Tuft')} material={materials.tuft} />
 
-      <group matrix={station} matrixAutoUpdate={false}>
+      <group matrix={HOUSE_MATRIX} matrixAutoUpdate={false}>
+        <Part geometry={model('HouseWall')} material={materials.wall} line={materials.brown} />
+        <Part geometry={model('HouseRoof')} material={materials.roof} line={materials.brown} />
+        <Part geometry={model('HouseWood')} material={materials.wood} line={materials.brown} />
+        <Part geometry={model('HouseStone')} material={materials.stone} line={materials.brown} />
+        <mesh geometry={model('HouseDoor')} material={materials.door} />
+        <mesh geometry={model('HouseDark')} material={materials.window} />
+      </group>
+      <group matrix={STALL_MATRIX} matrixAutoUpdate={false}>
+        <Part geometry={model('StallWood')} material={materials.counter} line={materials.brown} />
+        <Part geometry={model('StallCloth')} material={materials.cloth} line={materials.brown} />
+      </group>
+
+      <group matrix={STATION_MATRIX} matrixAutoUpdate={false}>
         <group ref={(group) => void (floating.current[0] = group)}>
-          <mesh ref={bucket} geometry={model('Bucket')} material={materials.bucket} position={[-0.2, 0.55, 0]} visible={false} />
-          <mesh geometry={model('CloudMain')} material={materials.glass} />
+          <group ref={bucket} position={[-0.2, 0.55, 0]} visible={false}>
+            <Part geometry={model('Bucket')} material={materials.bucket} line={materials.brown} />
+          </group>
+          <mesh geometry={model('CloudMain')} material={materials.cloud} />
         </group>
         <mesh ref={thread} geometry={threadShape} material={materials.thread} position={[-0.2, 1.88, 0]} rotation={[0, 0, -0.95]} visible={false} />
       </group>
-
-      {clouds.map(({ matrix, model: name, scale }, i) => (
+      {clouds.map(({ matrix, scale }, i) => (
         <group key={i} matrix={matrix} matrixAutoUpdate={false}>
           <group ref={(group) => void (floating.current[i + 1] = group)} scale={scale}>
-            <mesh geometry={model(name)} material={materials.small} />
+            <mesh geometry={model(i % 2 ? 'CloudSmallA' : 'CloudSmallB')} material={materials.small} />
           </group>
         </group>
       ))}
