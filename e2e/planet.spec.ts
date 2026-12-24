@@ -46,17 +46,16 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
   await page.waitForTimeout(6000);
   await shot('6-awake');
 
-  // Walking away puts the terminal down.
+  // Touching the world puts the terminal down, however near the spot is.
   await page.getByRole('button', { name: /Abrir la terminal de Nubi/ }).click();
   await expect(command).toBeVisible();
   await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
   const { width, height } = page.viewportSize()!;
-  await page.waitForTimeout(1500); // The picture slides aside for the panel: before that, the tap below would hit the sky.
   if (isMobile) await page.touchscreen.tap(40, height * 0.47);
   else await page.mouse.click(width * 0.2, height * 0.8);
   await page.waitForTimeout(700);
   await shot('7-away');
-  await expect(command).toBeHidden({ timeout: 8000 });
+  await expect(command).toBeHidden({ timeout: 1000 });
 
   const canvas = page.locator('canvas');
   info.annotations.push({ type: 'render', description: `${await canvas.getAttribute('data-backend')}, ${await canvas.getAttribute('data-ms')} ms a frame, ${await canvas.getAttribute('width')}x${await canvas.getAttribute('height')}` });

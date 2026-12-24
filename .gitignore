@@ -6,3 +6,4 @@ dist/
 .codegraph/
 test-results/
 playwright-report/
+.atl/

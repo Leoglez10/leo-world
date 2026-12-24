@@ -3,7 +3,7 @@ import type { PlaceContent } from '../../content/places';
 
 type Props = { title: string; note?: string; onClose: () => void; children: ReactNode };
 
-/** The sheet every place opens. Focus moves in on opening; Escape or walking away closes it. */
+/** The sheet every place opens. Focus moves in on opening; Escape, touching the world or walking away closes it. */
 export function Panel({ title, note, onClose, children }: Props) {
   const panel = useRef<HTMLElement>(null);
 

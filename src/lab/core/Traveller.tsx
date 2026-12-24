@@ -33,6 +33,8 @@ type Props = {
   open: PlaceId | null;
   labels: RefObject<HTMLElement | null>;
   onNear: (near: PlaceId | null) => void;
+  /** The world was touched while a panel was open. */
+  onLeave: () => void;
 };
 
 /** The building under the pointer. Buildings stand taller than the ground the ray would hit behind them. */
@@ -58,7 +60,7 @@ function placeLabels(list: HTMLElement | null, camera: PerspectiveCamera, up: Ve
 }
 
 /** The person walking, the camera that follows them and the lights they carry. */
-export default function Traveller({ game, calm, open, labels, onNear }: Props) {
+export default function Traveller({ game, calm, open, labels, onNear, onLeave }: Props) {
   const model = useModels();
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const body = useRef<Group>(null!);
@@ -92,6 +94,7 @@ export default function Traveller({ game, calm, open, labels, onNear }: Props) {
     const { walker } = game;
 
     if (game.tap) {
+      if (open) onLeave();
       raycaster.setFromCamera(game.tap, camera);
       const place = clickedPlace(walker.up);
       if (place) game.route = routeTo(walker.up, place);

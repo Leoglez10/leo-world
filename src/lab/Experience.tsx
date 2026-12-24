@@ -80,6 +80,7 @@ export default function Experience() {
     setNear(place);
     if (!place) setOpen(null); // Walking away closes the panel.
   }, []);
+  const onLeave = useCallback(() => setOpen(null), []);
   const enter = useCallback((place: PlaceId) => {
     game.route = [];
     setOpen(place);
@@ -125,7 +126,7 @@ export default function Experience() {
         >
           <Suspense fallback={null}>
             <Sky />
-            <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} />
+            <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} onLeave={onLeave} />
             <Planet game={game} calm={device.calm} high={device.high} awake={awake} movements={movements.length} streak={streak} worker={worker} mail={visited.has('buzon')} />
             <KeepPace />
             <Ready onReady={onReady} />
