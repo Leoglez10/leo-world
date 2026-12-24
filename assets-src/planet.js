@@ -1,4 +1,4 @@
-// Models for the Nubi planet. Psychoscript for Baku: see README.md for the command. Z is up; 1 unit = 1 metre.
+// Models for the planet. Psychoscript for Baku: see README.md for the command. Z is up; 1 unit = 1 metre.
 for (const ob of [...D.objects]) D.objects.remove(ob, { do_unlink: true });
 
 const smooth = (ob) => { for (const p of ob.data.polygons) p.use_smooth = true; return ob; };
@@ -166,5 +166,44 @@ boxes('StallWood', [
   [0, 0.24, 0.12, 0.7, 0.05, 0.4], [-0.34, 0, 0.12, 0.05, 0.5, 0.4], [0.34, 0, 0.12, 0.05, 0.5, 0.4], [0, 0.22, 0.34, 0.8, 0.2, 0.05],
 ]);
 boxes('StallCloth', [[0, 0, 0.9, 0.88, 0.72, 0.06, -0.2], [0, 0.35, 0.79, 0.88, 0.03, 0.12]]);
+
+/** Upright or lying cylinders ([x, y, z, radius, length, axis]) joined into one piece. */
+function rods(name, list, sides = 12) {
+  const turns = { x: [0, Math.PI / 2, 0], y: [Math.PI / 2, 0, 0], z: [0, 0, 0] };
+  const parts = list.map(([x, y, z, radius, depth, axis = 'z']) => {
+    bpy.ops.mesh.primitive_cylinder_add({ vertices: sides, radius, depth, location: [x, y, z], rotation: turns[axis] });
+    return C.object;
+  });
+  bpy.ops.object.select_all({ action: 'DESELECT' });
+  for (const part of parts) part.select_set(true);
+  C.view_layer.objects.active = parts[0];
+  bpy.ops.object.join();
+  C.object.name = name; C.object.data.name = name;
+  bpy.ops.object.transform_apply({ location: true, rotation: true, scale: true });
+}
+
+// The bank (Finanzas): steps, four columns and a pediment with a coin. Its door faces +Y.
+boxes('BankStone', [[0, 0, -0.03, 1.56, 1.2, 0.26], [0, 0.66, -0.07, 0.8, 0.22, 0.2], [0, -0.1, 0.46, 1.24, 0.8, 0.76], [0, 0, 0.9, 1.46, 1.08, 0.13]]);
+rods('BankColumns', [-0.58, -0.22, 0.22, 0.58].flatMap((x) => [[x, 0.43, 0.47, 0.062, 0.74], [x, 0.43, 0.13, 0.085, 0.06], [x, 0.43, 0.81, 0.085, 0.06]]));
+await ba.mesh.from_buffers({
+  name: 'BankRoof',
+  positions: [-0.79, 0.6, 0.96, 0.79, 0.6, 0.96, 0, 0.6, 1.38, -0.79, -0.6, 0.96, 0.79, -0.6, 0.96, 0, -0.6, 1.38],
+  indices: [0, 2, 1, 3, 4, 5, 1, 2, 5, 1, 5, 4, 0, 3, 5, 0, 5, 2, 0, 1, 4, 0, 4, 3],
+});
+for (const p of D.objects.get('BankRoof').data.polygons) p.use_smooth = false;
+boxes('BankDoor', [[0, 0.305, 0.38, 0.27, 0.03, 0.6]]);
+boxes('BankWindows', [[-0.4, 0.305, 0.48, 0.17, 0.03, 0.3], [0.4, 0.305, 0.48, 0.17, 0.03, 0.3], [-0.625, -0.1, 0.48, 0.03, 0.3, 0.3], [0.625, -0.1, 0.48, 0.03, 0.3, 0.3]]);
+rods('Coin', [[0, 0, 0, 0.13, 0.05, 'y']], 16);
+
+// The gym (Sistema de Disciplina): a brick box with a barbell for a sign.
+boxes('GymWall', [[0, 0, 0.41, 1.36, 1, 1.12]]);
+boxes('GymTrim', [
+  [0, 0, 0.99, 1.46, 1.1, 0.1], [0, 0.52, 0.62, 0.74, 0.07, 0.07], [-0.35, 0.52, 0.24, 0.06, 0.07, 0.76], [0.35, 0.52, 0.24, 0.06, 0.07, 0.76],
+  [-0.42, 0, 1.12, 0.07, 0.07, 0.22], [0.42, 0, 1.12, 0.07, 0.07, 0.22],
+]);
+boxes('GymDoor', [[0, 0.51, 0.22, 0.64, 0.03, 0.76]]);
+boxes('GymWindows', [[-0.53, 0.51, 0.52, 0.2, 0.03, 0.26], [0.53, 0.51, 0.52, 0.2, 0.03, 0.26], [-0.69, 0, 0.52, 0.03, 0.5, 0.26], [0.69, 0, 0.52, 0.03, 0.5, 0.26]]);
+rods('BarbellBar', [[0, 0, 0, 0.028, 1.56, 'x']], 8);
+rods('BarbellPlates', [-1, 1].flatMap((side) => [[side * 0.6, 0, 0, 0.23, 0.08, 'x'], [side * 0.69, 0, 0, 0.16, 0.07, 'x']]), 14);
 
 return D.objects.map((ob) => ({ name: ob.name, faces: ob.data.polygons.length }));

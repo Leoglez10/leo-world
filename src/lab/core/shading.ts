@@ -178,3 +178,11 @@ export function distant(hex: string, fade: number) {
   material.colorNode = mix(tone(hex), vec3(world.sky as unknown as Vec3), day.mul(fade));
   return material;
 }
+
+/** Rows of bricks, measured along whichever wall faces out. */
+export function bricks() {
+  const row = positionGeometry.y.div(0.1);
+  const across = fract(positionGeometry.x.add(positionGeometry.z).div(0.22).add(floor(row).mul(0.5)));
+  const gap = max(step(fract(row), 0.16), step(across, 0.08));
+  return paint(mix(tone('#c9705a'), tone('#a4513f'), gap));
+}

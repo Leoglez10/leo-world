@@ -21,9 +21,9 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
     await shot('2-walking');
     await page.keyboard.up('ArrowUp');
   }
-  await page.getByRole('button', { name: 'Ir a la nube' }).click();
-  const open = page.getByRole('button', { name: /Abrir la terminal/ });
-  await expect(open).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: 'Nubi', exact: true }).click();
+  const open = page.getByRole('button', { name: /Abrir la terminal de Nubi/ });
+  await expect(open).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(800);
   await shot('3-cloud');
 
@@ -46,7 +46,7 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
   await shot('6-awake');
 
   // Walking away puts the terminal down.
-  await page.getByRole('button', { name: /Volver a la terminal/ }).click();
+  await page.getByRole('button', { name: /Abrir la terminal de Nubi/ }).click();
   await expect(command).toBeVisible();
   await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
   const { width, height } = page.viewportSize()!;
@@ -86,7 +86,58 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   await page.screenshot({ path: info.outputPath('facing.png') });
   await page.keyboard.up('KeyS');
   await page.getByRole('link', { name: 'Leer sin jugar' }).click();
-  await expect(page.getByRole('heading', { name: 'Nubi', exact: true })).toBeInViewport();
-  await page.screenshot({ path: info.outputPath('text.png') });
+  await expect(page.getByRole('heading', { name: 'Sobre mí', exact: true })).toBeInViewport();
+  await page.screenshot({ fullPage: true, path: info.outputPath('text.png') });
+  expect(problems).toEqual([]);
+});
+
+test('visit the house, the bank and the gym', async ({ page, isMobile }, info) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
+  const go = async (place: string) => {
+    await page.getByRole('navigation', { name: 'Lugares del planeta' }).getByRole('button', { name: new RegExp(`^${place}`) }).click();
+    await page.getByRole('button', { name: `Entrar: ${place}` }).click({ timeout: 20_000 });
+    await page.waitForTimeout(1200);
+  };
+
+  await page.goto(isMobile ? '/?backend=webgl2' : '/');
+  await expect(page.locator('.stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await page.waitForTimeout(300);
+  await shot('0-opening');
+  await page.waitForTimeout(2500);
+
+  await go('Casa');
+  await expect(page.getByRole('region', { name: 'Sobre mí' })).toBeFocused();
+  await shot('1-casa');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Entrar: Casa' })).toBeFocused();
+
+  await go('Banco');
+  const line = page.getByLabel('Registra un gasto en una línea');
+  await expect(line).toBeFocused();
+  await line.fill('super');
+  await line.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Falta el monto');
+  await line.fill('super 450.50 tarjeta');
+  await line.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Libre este mes' })).toContainText('$4,549.50');
+  await expect(page.getByRole('list', { name: 'Movimientos' })).toContainText('Super tarjeta');
+  await page.waitForTimeout(700);
+  await shot('2-banco');
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.waitForTimeout(1500);
+  await shot('2-outside');
+
+  await go('Gym');
+  await page.getByRole('button', { name: 'Descanso' }).click();
+  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await page.getByRole('button', { name: 'Sí', exact: true }).click();
+  await expect(page.getByText('El día cuenta. Faltan 3 para GUERRERO.')).toBeVisible();
+  await page.waitForTimeout(800);
+  await shot('3-gym');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  await shot('4-outside');
   expect(problems).toEqual([]);
 });

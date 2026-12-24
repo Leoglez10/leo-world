@@ -6,9 +6,14 @@ import { world } from './core/shading';
 import Sky from './core/Sky';
 import Traveller from './core/Traveller';
 import { useControls } from './core/useControls';
-import { STATION } from './nubi/layout';
-import NubiPlanet from './nubi/NubiPlanet';
-import Terminal from './nubi/Terminal';
+import { CONTENT, contentOf, type PlaceId } from '../content/places';
+import Bank from './places/Bank';
+import type { Movement } from './places/capture';
+import Gym from './places/Gym';
+import Home from './places/Home';
+import Terminal from './places/Terminal';
+import { PLACES, routeTo } from './world/layout';
+import Planet from './world/Planet';
 
 /** Screen points per drawn pixel: the world is drawn small and enlarged without smoothing, as pixel art. */
 const pixelSize = () => Math.min(4, Math.max(2, Math.round(innerHeight / 420)));
@@ -54,39 +59,51 @@ export default function Experience() {
   const game = useMemo(createGame, []);
   const stage = useRef<HTMLDivElement>(null);
   const stick = useRef<HTMLDivElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState(false);
-  const [near, setNear] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [near, setNear] = useState<PlaceId | null>(null);
+  const [open, setOpen] = useState<PlaceId | null>(null);
   const [buckets, setBuckets] = useState<string[]>([]);
+  const [movements, setMovements] = useState<Movement[]>([]);
+  const [streak, setStreak] = useState(0);
+  const [visited, setVisited] = useState<ReadonlySet<PlaceId>>(new Set());
   useControls(stage, stick, game);
 
   const awake = buckets.length > 0;
   const onReady = useCallback(() => setReady(true), []);
-  const onNear = useCallback((isNear: boolean) => {
-    setNear(isNear);
-    if (!isNear) setOpen(false); // Walking away puts the terminal down.
+  const onNear = useCallback((place: PlaceId | null) => {
+    setNear(place);
+    if (!place) setOpen(null); // Walking away closes the panel.
   }, []);
+  const enter = useCallback((place: PlaceId) => {
+    game.route = [];
+    setOpen(place);
+    setVisited((all) => new Set(all).add(place));
+  }, [game]);
+  const goTo = (id: PlaceId) => {
+    game.route = routeTo(game.walker.up, PLACES.find((place) => place.id === id)!);
+  };
   const close = useCallback(() => {
-    setOpen(false);
+    setOpen(null);
     requestAnimationFrame(() => opener.current?.focus());
   }, []);
 
   useEffect(() => {
     if (!near || open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyE' || event.metaKey || event.ctrlKey || event.altKey) return;
-      event.preventDefault(); // Or the letter lands in the terminal's input.
-      setOpen(true);
+      if (event.code !== 'KeyE' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault(); // Or the letter lands in the panel's input.
+      enter(near);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [near, open]);
+  }, [near, open, enter]);
 
   const dpr = useMemo(() => 1 / pixelSize(), []);
 
   if (!device.supported) {
-    return <p className="notice">Este navegador no puede dibujar el planeta en 3D. <a href="#nubi">Lee sobre Nubi aquí abajo</a>.</p>;
+    return <p className="notice">Este navegador no puede dibujar el planeta en 3D. <a href="#texto">Lee sobre los proyectos aquí abajo</a>.</p>;
   }
 
   return (
@@ -104,36 +121,45 @@ export default function Experience() {
         >
           <Suspense fallback={null}>
             <Sky />
-            <Traveller game={game} calm={device.calm} onNear={onNear} />
-            <NubiPlanet game={game} calm={device.calm} high={device.high} awake={awake} />
+            <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} />
+            <Planet game={game} calm={device.calm} high={device.high} awake={awake} movements={movements.length} streak={streak} />
             <KeepPace />
             <Ready onReady={onReady} />
           </Suspense>
         </Canvas>
+        <div ref={labels} className="labels" aria-hidden="true">
+          {PLACES.map(({ id }) => <span key={id}>{contentOf(id).place}</span>)}
+        </div>
         <div ref={stick} className="stick" aria-hidden="true" />
       </div>
 
       {ready && !open && (
         <div className="prompt">
           {near ? (
-            <button ref={opener} type="button" className="main" onClick={() => setOpen(true)}>
-              {awake ? 'Volver a la terminal' : 'Abrir la terminal'} <kbd>E</kbd>
+            <button ref={opener} type="button" className="main" onClick={() => enter(near)}>
+              {near === 'nubi' ? 'Abrir la terminal de Nubi' : `Entrar: ${contentOf(near).place}`} <kbd>E</kbd>
             </button>
           ) : (
-            <>
-              <p>
-                {awake ? 'El planeta está encendido. Dale la vuelta.' : <>
-                  <span className="keys">Camina con las flechas o WASD, o haz clic en el suelo.</span>
-                  <span className="touch">Toca el suelo para caminar, o arrastra para dirigir.</span>
-                </>}
-              </p>
-              <button ref={opener} type="button" onClick={() => void (game.target = STATION.up.clone())}>Ir a la nube</button>
-            </>
+            <p>
+              <span className="keys">Camina con WASD o las flechas, corre con Shift.</span>
+              <span className="touch">Toca el suelo para caminar, o arrastra para dirigir.</span>
+            </p>
           )}
+          <nav aria-label="Lugares del planeta">
+            {CONTENT.map(({ id, place }) => (
+              <button key={id} type="button" aria-current={near === id ? 'location' : undefined} onClick={() => goTo(id)}>
+                {place}{visited.has(id) && <span className="done"> <span aria-hidden="true">✓</span><span className="visually-hidden">visitado</span></span>}
+              </button>
+            ))}
+          </nav>
         </div>
       )}
-      {open && <Terminal buckets={buckets} onCreate={(name) => setBuckets((all) => [...all, name])} onClose={close} />}
-      <p className="visually-hidden" role="status">{awake && 'Bucket creado. El planeta de Nubi se encendió.'}</p>
+      {open === 'casa' && <Home onClose={close} />}
+      {open === 'banco' && <Bank movements={movements} onRecord={(movement) => setMovements((all) => [...all, movement])} onClose={close} />}
+      {open === 'gym' && <Gym streak={streak} onDay={(counts) => setStreak((days) => (counts ? days + 1 : 0))} onClose={close} />}
+      {open === 'nubi' && <Terminal buckets={buckets} onCreate={(name) => setBuckets((all) => [...all, name])} onClose={close} />}
+
+      <p className="visually-hidden" role="status">{awake && 'Bucket creado. Se hizo de día en el planeta.'}</p>
     </>
   );
 }

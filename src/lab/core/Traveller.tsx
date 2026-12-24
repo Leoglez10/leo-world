@@ -1,7 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { MathUtils, Matrix4, Raycaster, Sphere, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
-import { OBSTACLES, REACH, STATION } from '../nubi/layout';
+import type { PlaceId } from '../../content/places';
+import { nearestPlace, OBSTACLES, PLACES, routeTo, type Place } from '../world/layout';
 import type { Game } from './game';
 import { groundAt, RADIUS, standing } from './ground';
 import { Part } from './Instances';
@@ -11,6 +12,8 @@ import { directionTo, pushOut, steer, walk } from './sphere';
 
 /** Metres a second: a lap of the planet takes about 20 seconds. */
 const SPEED = 2.2;
+/** Running, by Shift or on the way to a place chosen by name. */
+const RUN = 1.75;
 /** How far above and behind the camera sits, on a landscape screen. */
 const CAMERA = { above: 4.9, behind: 5.4 };
 
@@ -20,10 +23,39 @@ const matrix = new Matrix4();
 const point = new Vector3();
 const side = new Vector3();
 
-type Props = { game: Game; calm: boolean; onNear: (near: boolean) => void };
+type Props = {
+  game: Game;
+  calm: boolean;
+  /** The place whose panel is open: the camera leans towards it. */
+  open: PlaceId | null;
+  labels: RefObject<HTMLElement | null>;
+  onNear: (near: PlaceId | null) => void;
+};
+
+/** The building under the pointer. Buildings stand taller than the ground the ray would hit behind them. */
+function clickedPlace(up: Vector3): Place | undefined {
+  return PLACES.filter((place) => place.up.angleTo(up) < 1.3 && raycaster.ray.distanceSqToPoint(place.centre) < place.size ** 2)
+    .sort((a, b) => a.up.angleTo(up) - b.up.angleTo(up))[0];
+}
+
+/** Keeps each name over its building, and hides those round the horizon. */
+function placeLabels(list: HTMLElement | null, camera: PerspectiveCamera, up: Vector3, size: { width: number; height: number }, show: boolean) {
+  if (!list) return;
+  camera.updateMatrixWorld();
+  PLACES.forEach((place, i) => {
+    const label = list.children[i] as HTMLElement;
+    const visible = show && place.up.angleTo(up) < 0.95;
+    point.copy(place.up).multiplyScalar(place.centre.length() + place.size + 0.15).project(camera);
+    const x = MathUtils.clamp(((point.x + 1) / 2) * size.width, 40, size.width - 40);
+    const y = ((1 - point.y) / 2) * size.height;
+    const overHeading = x < 360 && y < 180;
+    label.toggleAttribute('data-on', visible && y > 40 && !overHeading);
+    label.style.translate = `${x}px ${y}px`;
+  });
+}
 
 /** The person walking, the camera that follows them and the lights they carry. */
-export default function Traveller({ game, calm, onNear }: Props) {
+export default function Traveller({ game, calm, open, labels, onNear }: Props) {
   const model = useModels();
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const body = useRef<Group>(null!);
@@ -40,7 +72,7 @@ export default function Traveller({ game, calm, onNear }: Props) {
   }), []);
 
   const motion = useRef({
-    pace: 0, stride: 0, stuck: 0, near: false, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
+    pace: 0, stride: 0, stuck: 0, near: null as PlaceId | null, focus: 0, shift: 0, focused: PLACES[0]!, haste: 1, zoom: calm ? 1 : 2.3, // Opens on the whole planet, then comes down to Leo.
     facing: game.walker.heading.clone(), up: game.walker.up.clone(), view: game.walker.view.clone(), last: new Vector3(),
   }).current;
 
@@ -50,7 +82,9 @@ export default function Traveller({ game, calm, onNear }: Props) {
 
     if (game.tap) {
       raycaster.setFromCamera(game.tap, camera);
-      game.target = raycaster.ray.intersectSphere(planet, point) ? point.clone().normalize() : game.target;
+      const place = clickedPlace(walker.up);
+      if (place) game.route = routeTo(walker.up, place);
+      else if (raycaster.ray.intersectSphere(planet, point)) game.route = [point.clone().normalize()];
       game.tap = null;
       motion.stuck = 0;
     }
@@ -60,44 +94,50 @@ export default function Traveller({ game, calm, onNear }: Props) {
     const y = game.keys.y + game.stick.y;
     const push = Math.min(1, Math.hypot(x, y));
     let direction = steer(walker, x, y);
-    if (direction) game.target = null;
-    else if (game.target) {
-      if (walker.up.angleTo(game.target) < 0.02 || motion.stuck > 0.5) game.target = null;
-      else direction = directionTo(walker.up, game.target);
+    if (direction) game.route = [];
+    else {
+      if (motion.stuck > 0.5) game.route = [];
+      while (game.route.length && walker.up.angleTo(game.route[0]!) < (game.route.length > 1 ? 0.05 : 0.02)) game.route.shift();
+      if (game.route.length) direction = directionTo(walker.up, game.route[0]!);
     }
+    motion.haste = MathUtils.damp(motion.haste, game.run || game.route.length > 1 ? RUN : 1, 6, delta);
 
     motion.pace = MathUtils.damp(motion.pace, direction ? (push || 1) : 0, 10, delta);
     if (direction) {
-      const step = (SPEED * motion.pace * delta) / RADIUS;
+      const step = (SPEED * motion.haste * motion.pace * delta) / RADIUS;
       motion.last.copy(walker.up);
       walk(walker, direction, step);
       pushOut(walker, OBSTACLES);
       motion.stuck = walker.up.angleTo(motion.last) < step * 0.35 ? motion.stuck + delta : 0;
     }
 
-    const near = walker.up.angleTo(STATION.up) < REACH;
+    const near = nearestPlace(walker.up)?.id ?? null;
     if (near !== motion.near) onNear((motion.near = near));
-    if (near && game.target && game.target.angleTo(STATION.up) < STATION.radius) game.target = null; // Arrived at the cloud.
+    if (open) {
+      motion.focused = PLACES.find((place) => place.id === open)!;
+      if (!direction) walker.heading.copy(directionTo(walker.up, motion.focused.up)!);
+    }
 
     // Body: turn towards the heading, swing the legs, let the lantern trail behind.
     motion.facing.addScaledVector(walker.heading, 1 - Math.exp(-12 * delta));
     motion.facing.addScaledVector(walker.up, -motion.facing.dot(walker.up));
     if (motion.facing.lengthSq() < 1e-4) motion.facing.crossVectors(walker.up, walker.heading); // Turning right round.
     motion.facing.normalize();
-    motion.stride += delta * 10.5 * motion.pace;
+    motion.stride += delta * 10.5 * motion.pace * Math.sqrt(motion.haste);
     const swing = Math.sin(motion.stride);
     body.current.matrix.copy(standing(matrix, walker.up, motion.facing));
     body.current.matrixWorldNeedsUpdate = true;
     torso.current.position.y = Math.abs(Math.cos(motion.stride)) * 0.035 * motion.pace;
-    torso.current.rotation.set(-0.07 * motion.pace, 0, swing * 0.03 * motion.pace);
+    torso.current.rotation.set(-0.07 * motion.pace * motion.haste ** 2, 0, swing * 0.03 * motion.pace);
     legs.current.forEach((leg, i) => leg && (leg.rotation.x = swing * (i ? -0.75 : 0.75) * motion.pace));
     freeArm.current.rotation.x = -swing * 0.6 * motion.pace;
     lantern.current.rotation.x = Math.sin(motion.stride - 0.9) * 0.28 * motion.pace + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.04);
 
-    marker.current.visible = !!game.target;
-    if (game.target) {
-      marker.current.position.copy(game.target).multiplyScalar(groundAt(game.target) + 0.04);
-      marker.current.quaternion.setFromUnitVectors(point.set(0, 0, 1), game.target);
+    marker.current.visible = game.route.length > 0;
+    if (game.route.length) {
+      const end = game.route.at(-1)!;
+      marker.current.position.copy(end).multiplyScalar(groundAt(end) + 0.04);
+      marker.current.quaternion.setFromUnitVectors(point.set(0, 0, 1), end);
     }
 
     // Camera: carried by the same frame as the controls, so "up" on the keyboard is always up on the screen.
@@ -105,12 +145,21 @@ export default function Traveller({ game, calm, onNear }: Props) {
     motion.up.lerp(walker.up, ease).normalize();
     motion.view.lerp(walker.view, ease).addScaledVector(motion.up, -motion.view.dot(motion.up)).normalize();
     const celebrating = !calm && game.awakeFor >= 0 && game.awakeFor < 5.5;
-    motion.zoom = MathUtils.damp(motion.zoom, celebrating ? 1.75 : 1, 1.6, delta);
+    motion.zoom = MathUtils.damp(motion.zoom, celebrating ? 1.75 : open ? 0.86 : 1, 1.6, delta);
+    motion.focus = MathUtils.damp(motion.focus, open && !celebrating && !calm ? 0.35 : 0, 3, delta);
+    // An open panel covers the right side, or the bottom on a phone: slide the picture into what is left.
+    motion.shift = calm ? Number(!!open) : MathUtils.damp(motion.shift, open ? 1 : 0, 4, delta);
+    if (motion.shift > 0.002) {
+      const { width, height } = size;
+      const phone = width <= 640;
+      camera.setViewOffset(width, height, phone ? 0 : motion.shift * Math.min(230, width * 0.2), phone ? motion.shift * height * 0.24 : 0, width, height);
+    } else if (camera.view?.enabled) camera.clearViewOffset();
     const narrow = MathUtils.clamp(1.25 / (size.width / size.height), 1, 1.55);
     camera.position.copy(motion.up).multiplyScalar(RADIUS + CAMERA.above * narrow * motion.zoom)
       .addScaledVector(motion.view, -CAMERA.behind * narrow * motion.zoom);
     camera.up.copy(motion.up);
-    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom));
+    camera.lookAt(point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).lerp(motion.focused.centre, motion.focus));
+    placeLabels(labels.current, camera, walker.up, size, !open && !celebrating);
 
     // What every material reads.
     world.feet.value.copy(walker.up).multiplyScalar(groundAt(walker.up));

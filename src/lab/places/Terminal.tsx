@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { contentOf } from '../../content/places';
 import { EXAMPLE, run } from './aws';
+import { Links, Panel } from './Panel';
 
 type Entry = { command?: string; output: string; ok: boolean };
 type Props = { buckets: string[]; onCreate: (name: string) => void; onClose: () => void };
@@ -13,24 +15,10 @@ export default function Terminal({ buckets, onCreate, onClose }: Props) {
   const [entries, setEntries] = useState<Entry[]>(() => [welcome(buckets)]);
   const [line, setLine] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const panel = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const done = buckets.length > 0;
 
-  useEffect(() => input.current?.focus({ preventScroll: true }), []);
   useEffect(() => void log.current?.scrollTo({ top: log.current.scrollHeight }), [entries]);
-
-  // Phones lay the keyboard over the page: lift the panel by whatever it covers.
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const lift = () => panel.current?.style.setProperty('--keyboard', `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
-    const scope = new AbortController();
-    viewport.addEventListener('resize', lift, { signal: scope.signal });
-    viewport.addEventListener('scroll', lift, { signal: scope.signal });
-    lift();
-    return () => scope.abort();
-  }, []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -46,11 +34,7 @@ export default function Terminal({ buckets, onCreate, onClose }: Props) {
   };
 
   return (
-    <section ref={panel} className="terminal" aria-labelledby="terminal-title" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
-      <header>
-        <h2 id="terminal-title">Nubi <span>terminal simulada</span></h2>
-        <button type="button" onClick={onClose}>Cerrar</button>
-      </header>
+    <Panel title="Nubi" note="terminal simulada" onClose={onClose}>
       <div ref={log} className="log" role="log" tabIndex={0} aria-label="Salida de la terminal">
         {entries.map(({ command, output, ok }, i) => (
           <div key={i}>
@@ -62,19 +46,19 @@ export default function Terminal({ buckets, onCreate, onClose }: Props) {
       <form onSubmit={submit}>
         <label htmlFor="command">Comando</label>
         <input
-          ref={input} id="command" value={line} onChange={(event) => setLine(event.target.value)} placeholder={EXAMPLE}
+          data-first ref={input} id="command" value={line} onChange={(event) => setLine(event.target.value)} placeholder={EXAMPLE}
           autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
         />
         <button type="submit" className="main">Ejecutar</button>
       </form>
       {done ? (
-        <p className="after">
-          Así enseña Nubi: practicas AWS en tu computadora, sin cuenta ni cobros.{' '}
-          <a href="https://leoglez10.github.io/nubi/">Conocer Nubi</a> <a href="https://github.com/Leoglez10/nubi">Ver el código</a>
-        </p>
+        <>
+          <p>Así enseña Nubi: practicas AWS en tu computadora, sin cuenta ni cobros.</p>
+          <Links content={contentOf('nubi')} />
+        </>
       ) : (
-        <p className="after"><button type="button" onClick={() => { setLine(EXAMPLE); input.current?.focus(); }}>Escribir el ejemplo</button></p>
+        <p><button type="button" onClick={() => { setLine(EXAMPLE); input.current?.focus(); }}>Escribir el ejemplo</button></p>
       )}
-    </section>
+    </Panel>
   );
 }

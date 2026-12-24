@@ -23,6 +23,7 @@ export function useControls(stage: RefObject<HTMLElement | null>, stick: RefObje
       for (const code of held) game.keys.add({ x: KEYS[code]![0], y: KEYS[code]![1] });
     };
     const keyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') game.run = true;
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]');
       if (!KEYS[event.code] || typing || event.metaKey || event.ctrlKey || event.altKey) return;
       if (window.scrollY > window.innerHeight / 2) return; // Reading the text below: arrows scroll.
@@ -31,10 +32,12 @@ export function useControls(stage: RefObject<HTMLElement | null>, stick: RefObje
       readKeys();
     };
     const keyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') game.run = false;
       if (held.delete(event.code)) readKeys();
     };
     const release = () => {
       held.clear();
+      game.run = false;
       readKeys();
       endPointer();
     };

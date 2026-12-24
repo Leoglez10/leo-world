@@ -1,5 +1,6 @@
+import type { PlaceId } from '../../content/places';
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three';
-import { randomDirection, seeded, standing, tangentAt } from '../core/ground';
+import { RADIUS, randomDirection, seeded, standing, tangentAt } from '../core/ground';
 import { createWalker, directionTo, walk, type Obstacle } from '../core/sphere';
 
 export const START = new Vector3(0, 1, 0);
@@ -15,20 +16,19 @@ function from(ahead: number, right: number) {
 
 /** The main cloud, where the lab happens. */
 export const STATION: Obstacle = { up: from(0.86, 0.12), radius: 0.2 };
-/** How close, in radians, the traveller must be to use it. */
-export const REACH = STATION.radius + 0.12;
-
 export const POND: Obstacle = { up: from(0.3, -0.4), radius: 0.18 };
-const HOUSE: Obstacle = { up: from(0.4, 0.5), radius: 0.115 };
-const STALL: Obstacle = { up: from(1.35, 0.3), radius: 0.09 };
+const HOUSE: Obstacle = { up: from(0.33, 0.52), radius: 0.115 };
+const BANK: Obstacle = { up: from(1.5, 0.44), radius: 0.15 };
+const GYM: Obstacle = { up: from(-0.66, -0.32), radius: 0.145 };
+const STALL: Obstacle = { up: from(3.1, 0.3), radius: 0.09 };
 
-/** The cobbled path: past the house and the cloud, by the stall, round the planet and back to the start. */
+/** The cobbled path: past the house and the cloud, by the bank, round the planet past the stall and the gym, and back. */
 const bends = ([[0, 0.16], [0.22, 0.24], [0.44, 0.24], [0.58, 0.02], [0.78, -0.2], [1.05, -0.2], [1.3, 0.05], [1.7, 0.2], [2.2, -0.05], [2.7, -0.22], [3.2, 0], [3.7, 0.25], [4.2, 0.1], [4.7, -0.2], [5.2, -0.1], [5.75, 0.12]] as const)
   .map(([ahead, right]) => from(ahead, right));
 export const PATH = new CatmullRomCurve3(bends, true).getPoints(40).slice(0, -1).map((point) => point.normalize());
 
 const random = seeded(20261224);
-const landmarks = [STATION, POND, HOUSE, STALL];
+const landmarks = [STATION, POND, HOUSE, BANK, GYM, STALL];
 const isFree = (up: Vector3, gap: number) =>
   up.angleTo(START) > 0.14 + gap && landmarks.every((mark) => up.angleTo(mark.up) > mark.radius + gap) && PATH.every((point) => up.angleTo(point) > 0.09 + gap);
 
@@ -61,16 +61,22 @@ export const TUFTS = turned(scatter(260, -0.02, 0.05), 0.7, 1.3);
 export const CLOUDS = scatter(7, 0.2, 0.7).map((up) => ({ up, spin: random() * 6.28, scale: 0.8 + random() * 0.5 }));
 
 const facing = (from: Vector3, to: Vector3) => directionTo(from, to)!;
-const nearest = (up: Vector3) => PATH.reduce((best, point) => (up.angleTo(point) < up.angleTo(best) ? point : best));
+const nearestIndex = (up: Vector3) => PATH.reduce((best, point, i) => (up.angleTo(point) < up.angleTo(PATH[best]!) ? i : best), 0);
+const nearest = (up: Vector3) => PATH[nearestIndex(up)]!;
+const facingPath = ({ up }: Obstacle) => standing(new Matrix4(), up, facing(up, nearest(up)));
 export const HOUSE_MATRIX = standing(new Matrix4(), HOUSE.up, facing(HOUSE.up, from(0.12, 0.16)));
-export const STALL_MATRIX = standing(new Matrix4(), STALL.up, facing(STALL.up, nearest(STALL.up)));
+/** The bank looks back at whoever comes from the start, so its columns are the first thing they see. */
+const bankLooksAt = from(1.02, 0.2);
+export const BANK_MATRIX = standing(new Matrix4(), BANK.up, facing(BANK.up, bankLooksAt));
+export const GYM_MATRIX = facingPath(GYM);
+export const STALL_MATRIX = facingPath(STALL);
 /** The cloud shows its wide side to whoever arrives along the path. */
 export const STATION_MATRIX = standing(new Matrix4(), STATION.up, facing(STATION.up, START).negate(), 0.42);
 
 const shadow = (up: Vector3, radius: number) => standing(new Matrix4(), up, tangentAt(up), 0.02).scale(new Vector3(radius, 1, radius));
 export const SHADOWS = [
   ...trees.map((up) => shadow(up, 0.5)), ...bushes.map((up) => shadow(up, 0.4)),
-  shadow(HOUSE.up, 0.92), shadow(STALL.up, 0.62), shadow(STATION.up, 1.05),
+  shadow(HOUSE.up, 0.92), shadow(BANK.up, 1.2), shadow(GYM.up, 1.1), shadow(STALL.up, 0.62), shadow(STATION.up, 1.05),
 ];
 
 export const OBSTACLES: Obstacle[] = [
@@ -78,3 +84,33 @@ export const OBSTACLES: Obstacle[] = [
   ...trees.map((up) => ({ up, radius: 0.04 })),
   ...bushes.map((up) => ({ up, radius: 0.055 })),
 ];
+
+export type Place = Obstacle & {
+  id: PlaceId;
+  /** Where someone who comes to visit stops. */
+  front: Vector3;
+  /** Middle of the building in world space, and the radius of the ball that catches clicks on it. */
+  centre: Vector3;
+  size: number;
+};
+
+function place(id: PlaceId, { up, radius }: Obstacle, height: number, size: number, door = nearest(up)): Place {
+  const front = up.clone().applyAxisAngle(new Vector3().crossVectors(up, facing(up, door)).normalize(), radius + 0.06);
+  return { id, up, radius, front, centre: up.clone().multiplyScalar(RADIUS + height), size };
+}
+export const PLACES: Place[] = [place('casa', HOUSE, 0.6, 0.8), place('banco', BANK, 0.7, 1, bankLooksAt), place('gym', GYM, 0.7, 0.95), place('nubi', STATION, 1.2, 1.1)];
+
+/** The place whose door is within reach, if any. */
+export const nearestPlace = (up: Vector3) => PLACES.find((each) => up.angleTo(each.up) < each.radius + 0.14) ?? null;
+
+/** Points to walk through: along the path, the short way round, since nothing stands on it. */
+export function routeTo(from: Vector3, { front }: Place): Vector3[] {
+  const start = nearestIndex(from), end = nearestIndex(front), count = PATH.length;
+  const ahead = (end - start + count) % count;
+  const step = ahead <= count / 2 ? 1 : -1;
+  const steps = step > 0 ? ahead : count - ahead;
+  // Someone already close to the path skips its nearest point, which may be behind them.
+  const first = from.angleTo(PATH[start]!) < 0.12 && steps > 0 ? 1 : 0;
+  const route = Array.from({ length: steps + 1 - first }, (_, i) => PATH[(start + step * (i + first) + count * 2) % count]!.clone());
+  return [...route, front.clone()];
+}
