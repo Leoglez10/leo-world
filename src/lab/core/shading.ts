@@ -1,8 +1,8 @@
 import {
   abs, acos, clamp, color, dot, float, floor, Fn, fract, length, max, min, mix, mod, mx_noise_float, mx_worley_noise_float, normalize,
-  normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, step, time, uniform, vec3,
+  normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, step, texture, time, uniform, vec3,
 } from 'three/tsl';
-import { BackSide, Color, DoubleSide, MeshBasicNodeMaterial, Vector3, type Node } from 'three/webgpu';
+import { BackSide, Color, DoubleSide, MeshBasicNodeMaterial, Vector3, type Node, type Texture } from 'three/webgpu';
 
 /** The sky before and after the planet wakes. */
 export const DUSK = new Color('#22355c');
@@ -204,5 +204,24 @@ export function seeThrough<M extends MeshBasicNodeMaterial>(material: M): M {
   const quarter = half.and(mod(pixel.x, 2).equal(0));
   const inFront = along.lessThan(0.94); // Stops short of the traveller, so nothing beside them opens.
   material.maskNode = inFront.not().or(away.greaterThan(rim)).or(away.greaterThan(middle).and(half)).or(quarter);
+  return material;
+}
+
+/** Boards or tiles in two colours, `across` by `along` metres, with the traveller's shadow. For flat floors indoors. */
+export function floorboards(one: string, other: string, across: number, along: number) {
+  const at = positionGeometry;
+  const odd = mod(floor(at.x.div(across)).add(floor(at.z.div(along))), 2);
+  const joint = max(step(fract(at.x.div(across)), 0.05), step(fract(at.z.div(along)), 0.05));
+  const colour = mix(mix(tone(one), tone(other), odd), tone(other).mul(0.82), joint);
+  const material = new MeshBasicNodeMaterial();
+  const feet = step(length(world.feet.xz.sub(positionWorld.xz)), 0.24).mul(0.4).oneMinus();
+  material.colorNode = lit(colour).mul(feet);
+  return material;
+}
+
+/** A screenshot on a wall: its own colours, without any light. */
+export function photo(map: Texture) {
+  const material = new MeshBasicNodeMaterial();
+  material.colorNode = texture(map);
   return material;
 }

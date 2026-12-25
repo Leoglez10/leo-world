@@ -1,9 +1,17 @@
 import { Vector2, Vector3 } from 'three';
-import { START, START_VIEW } from '../world/layout';
-import { createWalker } from './sphere';
+import { PLACES, START, START_VIEW, type Spot } from '../world/layout';
+import { DOORSTEP, type Room } from '../world/rooms';
+import { createWalker, type Walker } from './sphere';
+
+const copy = (to: Walker, from: Walker) => {
+  to.up.copy(from.up);
+  to.view.copy(from.view);
+  to.heading.copy(from.heading);
+};
 
 /** What controls write and the frame loop reads. Plain mutable state: none of it should re-render React. */
 export function createGame() {
+  const outside = createWalker();
   return {
     walker: createWalker(START, START_VIEW),
     /** Held keys, x right and y forwards. */
@@ -18,6 +26,33 @@ export function createGame() {
     run: false,
     /** Seconds since the planet woke up, or -1. */
     awakeFor: -1,
+    /** The room the traveller is in, or null on the planet. */
+    room: null as Room | null,
+    /** What can be visited from here: the places of the planet, or the stops of the room. */
+    spots: PLACES as readonly Spot[],
+    /** The stop the tour is walking to: its panel is already open. */
+    guided: null as string | null,
+
+    enter(room: Room) {
+      copy(outside, this.walker);
+      copy(this.walker, createWalker(DOORSTEP, START_VIEW));
+      this.room = room;
+      this.spots = room.spots;
+      this.rest();
+    },
+    /** Back to the door, looking away from it. */
+    exit() {
+      copy(this.walker, outside);
+      this.walker.heading.negate();
+      this.room = null;
+      this.spots = PLACES;
+      this.rest();
+    },
+    rest() {
+      this.route = [];
+      this.tap = null;
+      this.guided = null;
+    },
   };
 }
 export type Game = ReturnType<typeof createGame>;

@@ -89,23 +89,25 @@ export const OBSTACLES: Obstacle[] = [
   ...bushes.map((up) => ({ up, radius: 0.055 })),
 ];
 
-export type Place = Obstacle & {
-  id: PlaceId;
+/** Something to visit: a building of the planet, or a stop inside one. */
+export type Spot = {
+  id: string;
+  up: Vector3;
   /** Where someone who comes to visit stops. */
   front: Vector3;
-  /** Middle of the building in world space, and the radius of the ball that catches clicks on it. */
+  /** How far (radians) from `up` it can be visited. */
+  reach: number;
+  /** Its middle in world space, and the radius of the ball that catches clicks on it. */
   centre: Vector3;
   size: number;
 };
+export type Place = Spot & Obstacle & { id: PlaceId };
 
 function place(id: PlaceId, { up, radius }: Obstacle, height: number, size: number, door = nearest(up)): Place {
   const front = up.clone().applyAxisAngle(new Vector3().crossVectors(up, facing(up, door)).normalize(), radius + 0.06);
-  return { id, up, radius, front, centre: up.clone().multiplyScalar(RADIUS + height), size };
+  return { id, up, radius, reach: radius + 0.14, front, centre: up.clone().multiplyScalar(RADIUS + height), size };
 }
 export const PLACES: Place[] = [place('casa', HOUSE, 0.6, 0.8), place('banco', BANK, 0.7, 1, bankLooksAt), place('gym', GYM, 0.7, 0.95), place('nubi', STATION, 1.2, 1.1), place('pulse', LAB, 0.7, 0.95), place('buzon', MAILBOX, 0.55, 0.5)];
-
-/** The place whose door is within reach, if any. */
-export const nearestPlace = (up: Vector3) => PLACES.find((each) => up.angleTo(each.up) < each.radius + 0.14) ?? null;
 
 /** Points to walk through: along the path, the short way round, since nothing stands on it. */
 export function routeTo(from: Vector3, { front }: Place): Vector3[] {

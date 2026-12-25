@@ -30,10 +30,10 @@ const back = new Vector3();
 const position = new Vector3();
 
 /** A matrix that stands something on the ground at `up`, facing `forward` (a tangent), `lift` above the soil. */
-export function standing(target: Matrix4, up: Vector3, forward: Vector3, lift = 0) {
+export function standing(target: Matrix4, up: Vector3, forward: Vector3, lift = 0, height = groundAt(up)) {
   right.crossVectors(forward, up).normalize();
   back.crossVectors(right, up);
-  return target.makeBasis(right, up, back).setPosition(position.copy(up).multiplyScalar(groundAt(up) + lift));
+  return target.makeBasis(right, up, back).setPosition(position.copy(up).multiplyScalar(height + lift));
 }
 
 /** Any tangent at `up`, turned by `spin` radians. */

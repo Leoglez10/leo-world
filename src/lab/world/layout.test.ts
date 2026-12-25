@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createWalker, directionTo, pushOut, walk } from '../core/sphere';
-import { nearestPlace, OBSTACLES, PLACES, routeTo, START } from './layout';
+import { OBSTACLES, PLACES, routeTo, START } from './layout';
+import { nearestSpot } from './rooms';
 
 test('every place can be reached on foot from the start and from every other place', () => {
   const origins = [START, ...PLACES.map((place) => place.front)];
@@ -15,11 +16,11 @@ test('every place can be reached on foot from the start and from every other pla
       pushOut(walker, OBSTACLES);
     }
     expect(route).toHaveLength(0);
-    expect(nearestPlace(walker.up)?.id).toBe(place.id);
+    expect(nearestSpot(PLACES, walker.up)?.id).toBe(place.id);
   }
 });
 
 test('nowhere is close to two places at once, and the start is close to none', () => {
-  expect(nearestPlace(START)).toBeNull();
-  for (const a of PLACES) for (const b of PLACES) if (a !== b) expect(a.up.angleTo(b.up)).toBeGreaterThan(a.radius + b.radius + 0.28);
+  expect(nearestSpot(PLACES, START)).toBeNull();
+  for (const a of PLACES) for (const b of PLACES) if (a !== b) expect(a.up.angleTo(b.up)).toBeGreaterThan(a.reach + b.reach);
 });

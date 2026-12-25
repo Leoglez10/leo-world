@@ -7,7 +7,7 @@ export default function Mailbox({ onClose }: { onClose: () => void }) {
   return (
     <Panel title={content.title} onClose={onClose}>
       <p className="lead">{content.lead}</p>
-      <Links content={content} />
+      <Links links={content.links} />
     </Panel>
   );
 }

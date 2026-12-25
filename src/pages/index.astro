@@ -1,7 +1,7 @@
 ---
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/site.css';
-import { CONTENT } from '../content/places';
+import { CONTENT, linksOf } from '../content/places';
 import Experience from '../lab/Experience';
 
 const title = 'Leonardo González · Luz propia';
@@ -36,13 +36,25 @@ const description = 'Portafolio de Leonardo González, desarrollador full-stack 
       </div>
 
       <div id="texto" class="text" tabindex="-1">
-        {CONTENT.map(({ id, title, lead, body, facts, links }) => (
-          <article aria-labelledby={id}>
-            <h2 id={id}>{title}</h2>
-            <p class="lead">{lead}</p>
-            {body.map((paragraph) => <p>{paragraph}</p>)}
-            {facts.length > 0 && <dl>{facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
-            <p class="links">{links.map(({ label, href }) => <a href={href} aria-label={label === "Ver el código" ? `Ver el código de ${title}` : undefined}>{label}</a>)}</p>
+        {CONTENT.map((place) => (
+          <article aria-labelledby={place.id}>
+            <h2 id={place.id}>{place.title}</h2>
+            <p class="lead">{place.lead}</p>
+            {place.stops.map((stop) => {
+              const links = linksOf(place, stop);
+              // A project of its own inside the house, or the project of the building.
+              const project = stop.links ? stop.title : place.title;
+              return (
+                <section>
+                  <h3>{stop.title}</h3>
+                  {typeof stop.show === 'object' && <img {...stop.show} loading="lazy" decoding="async" data-tall={stop.show.height > stop.show.width || undefined} />}
+                  {stop.text.map((paragraph) => <p>{paragraph}</p>)}
+                  {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
+                  {links.length > 0 && <p class="links">{links.map(({ label, href }) => <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${project}` : undefined}>{label}</a>)}</p>}
+                </section>
+              );
+            })}
+            {place.stops.length === 0 && <p class="links">{place.links.map(({ label, href }) => <a href={href}>{label}</a>)}</p>}
           </article>
         ))}
       </div>

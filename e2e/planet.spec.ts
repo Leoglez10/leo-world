@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-test('walk to the cloud, create a bucket and wake the planet', async ({ page, isMobile }, info) => {
+/** Everything the page complains about, except what is known and harmless. */
+function listen(page: Page) {
   const problems: string[] = [];
   page.on('console', (message) => {
     // The first two come from inside React Three Fiber 9; the others say that a browser without WebGPU gets WebGL2.
@@ -8,58 +9,72 @@ test('walk to the cloud, create a bucket and wake the planet', async ({ page, is
     if (['error', 'warning'].includes(message.type()) && !known.test(message.text())) problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
-  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
+  return problems;
+}
+const shooter = (page: Page, info: TestInfo) => (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
+const planet = (page: Page) => page.getByRole('navigation', { name: 'Lugares del planeta' });
 
+async function open(page: Page, isMobile: boolean) {
   await page.goto(isMobile ? '/?backend=webgl2' : '/');
   await expect(page.locator('.stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+}
+async function goInside(page: Page, place: string) {
+  await planet(page).getByRole('button', { name: new RegExp(`^${place}`) }).click();
+  await page.getByRole('button', { name: `Entrar: ${place}` }).click({ timeout: 20_000 });
+  await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
+  await page.waitForTimeout(1500);
+}
+
+test('walk to the cloud, tour Nubi from the inside and come out to daylight', async ({ page, isMobile }, info) => {
+  const problems = listen(page);
+  const shot = shooter(page, info);
+  await open(page, isMobile);
   await page.waitForTimeout(2500);
   await shot('1-start');
-
   if (isMobile) await page.touchscreen.tap(200, 380);
   else {
     await page.keyboard.down('ArrowUp');
     await page.waitForTimeout(900);
-    await shot('2-walking');
     await page.keyboard.up('ArrowUp');
   }
-  await page.getByRole('button', { name: 'Nubi', exact: true }).click();
-  const open = page.getByRole('button', { name: /Abrir la terminal de Nubi/ });
-  await expect(open).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(800);
-  await shot('3-cloud');
-
-  if (isMobile) await open.tap();
+  await planet(page).getByRole('button', { name: 'Nubi' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar: Nubi' })).toBeVisible({ timeout: 20_000 });
+  if (isMobile) await page.getByRole('button', { name: 'Entrar: Nubi' }).tap();
   else await page.keyboard.press('e');
-  const command = page.getByLabel('Comando');
-  await expect(command).toBeFocused();
-  await expect(command).toHaveValue('');
-  await command.fill('aws s3 mb s3://Mal_Nombre');
-  await command.press('Enter');
-  await expect(page.getByRole('log')).toContainText('InvalidBucketName');
-  await shot('4-error');
-  await page.getByRole('button', { name: 'Escribir el ejemplo' }).click();
-  await page.getByRole('button', { name: 'Ejecutar' }).click();
-  await expect(page.getByRole('log')).toContainText('make_bucket: mi-primer-bucket');
-  await page.waitForTimeout(3200);
-  await shot('5-waking');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(6000);
-  await shot('6-awake');
+  await expect(page.locator('.stage')).toHaveAttribute('data-room', 'nubi');
+  await page.waitForTimeout(1800);
+  await shot('2-inside');
 
-  // Touching the world puts the terminal down, however near the spot is.
-  await page.getByRole('button', { name: /Abrir la terminal de Nubi/ }).click();
-  await expect(command).toBeVisible();
-  await expect(page.getByRole('log')).toHaveText('En la nube: mi-primer-bucket');
-  const { width, height } = page.viewportSize()!;
-  if (isMobile) await page.touchscreen.tap(40, height * 0.47);
-  else await page.mouse.click(width * 0.2, height * 0.8);
-  await page.waitForTimeout(700);
-  await shot('7-away');
-  await expect(command).toBeHidden({ timeout: 1000 });
+  // The whole tour, stop by stop.
+  await page.getByRole('button', { name: 'Empezar el recorrido' }).click();
+  const titles = ['Primero, una idea a la vez', 'Después, equivocarse sin miedo', 'Al final, comandos de verdad', 'Cómo está hecha'];
+  for (const [i, title] of titles.entries()) {
+    const panel = page.getByRole('region', { name: `${title} Nubi · ${i + 1} de 4` });
+    await expect(panel).toBeFocused();
+    await page.waitForTimeout(2600);
+    await expect(panel).toBeVisible(); // Still open after Leo has walked there.
+    await shot(`3-stop-${i + 1}`);
+    if (i < 3) {
+      expect(await panel.getByRole('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+      if (isMobile) await panel.getByRole('button', { name: /^Siguiente/ }).tap();
+      else await page.keyboard.press('e');
+    }
+  }
+  await expect(page.locator('.panel').getByRole('link', { name: 'Ver el código' })).toHaveAttribute('href', 'https://github.com/Leoglez10/nubi');
+  await page.getByRole('button', { name: /^Terminar/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Recorrido: Nubi' }).getByText('visitado')).toHaveCount(4);
+
+  // Out, by Escape: the day has come.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.stage')).toHaveAttribute('data-awake', 'true');
+  await expect(page.getByRole('button', { name: 'Entrar: Nubi' })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await shot('4-waking');
+  await page.waitForTimeout(5000);
+  await shot('5-awake');
 
   const canvas = page.locator('canvas');
-  info.annotations.push({ type: 'render', description: `${await canvas.getAttribute('data-backend')}, ${await canvas.getAttribute('data-ms')} ms a frame, ${await canvas.getAttribute('width')}x${await canvas.getAttribute('height')}` });
-  console.log(info.project.name, info.annotations.at(-1)!.description);
+  console.log(info.project.name, await canvas.getAttribute('data-backend'), await canvas.getAttribute('data-ms'), 'ms a frame');
   expect(problems).toEqual([]);
 });
 
@@ -81,83 +96,73 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   await expect(stick).toHaveAttribute('data-on', '');
   await page.mouse.up();
   await expect(stick).not.toHaveAttribute('data-on');
-  await page.screenshot({ path: info.outputPath('far-side.png') });
-  await page.keyboard.down('KeyS');
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: info.outputPath('facing.png') });
-  await page.keyboard.up('KeyS');
   await page.getByRole('link', { name: 'Leer sin jugar' }).click();
   await expect(page.getByRole('heading', { name: 'Sobre mí', exact: true })).toBeInViewport();
-  for (const project of ['Finanzas', 'Sistema de Disciplina', 'Nubi', 'Pulse']) {
+  for (const project of ['Finanzas', 'Sistema de Disciplina', 'Nubi', 'Pulse', 'App Préstamos P15', 'Code Kingdoms']) {
     await expect(page.getByRole('link', { name: `Ver el código de ${project}`, exact: true })).toBeVisible();
   }
+  await expect(page.getByRole('heading', { name: 'Que ningún pago tome por sorpresa' })).toBeVisible();
   await page.screenshot({ fullPage: true, path: info.outputPath('text.png') });
   expect(problems).toEqual([]);
 });
 
-test('visit every building', async ({ page, isMobile }, info) => {
-  test.setTimeout(90_000);
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
-  const go = async (place: string) => {
-    await page.getByRole('navigation', { name: 'Lugares del planeta' }).getByRole('button', { name: new RegExp(`^${place}`) }).click();
-    await page.getByRole('button', { name: `Entrar: ${place}` }).click({ timeout: 20_000 });
-    await page.waitForTimeout(1200);
-  };
-
-  await page.goto(isMobile ? '/?backend=webgl2' : '/');
-  await expect(page.locator('.stage')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  await page.waitForTimeout(300);
-  await shot('0-opening');
+test('go inside every building and out again', async ({ page, isMobile }, info) => {
+  test.setTimeout(150_000);
+  const problems = listen(page);
+  const shot = shooter(page, info);
+  await open(page, isMobile);
   await page.waitForTimeout(2500);
 
-  await go('Casa');
-  await expect(page.getByRole('region', { name: 'Sobre mí' })).toBeFocused();
+  await goInside(page, 'Casa');
   await shot('1-casa');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Entrar: Casa' })).toBeFocused();
-
-  await go('Banco');
-  const line = page.getByLabel('Registra un gasto en una línea');
-  await expect(line).toBeFocused();
-  await line.fill('super');
-  await line.press('Enter');
-  await expect(page.getByRole('alert')).toContainText('Falta el monto');
-  await line.fill('super 450.50 tarjeta');
-  await line.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Libre este mes' })).toContainText('$4,549.50');
-  await expect(page.getByRole('list', { name: 'Movimientos' })).toContainText('Super tarjeta');
-  await page.waitForTimeout(700);
-  await shot('2-banco');
-  await page.getByRole('button', { name: 'Cerrar' }).click();
-  await page.waitForTimeout(1500);
-  await shot('2-outside');
-
-  await go('Gym');
-  await page.getByRole('button', { name: 'Descanso' }).click();
-  await page.getByRole('button', { name: 'No', exact: true }).click();
-  await page.getByRole('button', { name: 'Sí', exact: true }).click();
-  await expect(page.getByText('El día cuenta. Faltan 3 para GUERRERO.')).toBeVisible();
+  await page.getByRole('button', { name: 'Préstamos P15' }).click();
+  await expect(page.getByRole('region', { name: /App Préstamos P15/ })).toBeFocused();
+  await page.waitForTimeout(3000);
+  await shot('1-casa-stop');
+  await page.keyboard.press('Escape'); // Closes the panel, not the visit.
+  await expect(page.locator('.stage')).toHaveAttribute('data-room', 'casa');
+  await expect(page.getByRole('button', { name: 'Ver: Préstamos P15' })).toBeFocused();
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar: Casa' })).toBeVisible();
   await page.waitForTimeout(800);
-  await shot('3-gym');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1200);
-  await shot('4-outside');
+  await shot('1-casa-outside');
 
-  await go('Laboratorio');
-  await page.getByLabel('Escribe algo y luego cambia el backend').fill('a medias');
-  await page.getByRole('button', { name: 'Cambiar el backend' }).click();
-  await page.getByRole('button', { name: 'Cambiar por uno roto' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Responde el backend' })).toHaveText('Responde el backend versión 2. La nueva versión falló y no entró. Tu texto sigue ahí.');
-  await expect(page.getByLabel('Escribe algo y luego cambia el backend')).toHaveValue('a medias');
-  await page.waitForTimeout(500);
-  await shot('5-lab');
-  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await goInside(page, 'Banco');
+  await shot('2-banco');
+  await page.getByRole('button', { name: 'Presupuesto' }).click();
+  await page.waitForTimeout(3000);
+  await shot('2-banco-stop');
+  // Touching the room closes the panel and walks there.
+  const { width, height } = page.viewportSize()!;
+  if (isMobile) await page.touchscreen.tap(width * 0.5, height * 0.3);
+  else await page.mouse.click(width * 0.3, height * 0.85);
+  await expect(page.locator('.panel')).toBeHidden();
+  if (!isMobile) {
+    // Walking out through the open front leaves the building.
+    await page.keyboard.down('KeyS');
+    await expect(page.locator('.stage')).not.toHaveAttribute('data-room', { timeout: 6000 });
+    await page.keyboard.up('KeyS');
+  } else await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar: Banco' })).toBeVisible();
+  await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
 
-  await go('Buzón');
+  for (const [i, place, stops] of [[3, 'Gym', 4], [4, 'Laboratorio', 3]] as const) {
+    await goInside(page, place);
+    await shot(`${i}-${place}`);
+    await page.getByRole('button', { name: 'Empezar el recorrido' }).click();
+    for (let stop = 1; stop <= stops; stop++) {
+      await page.waitForTimeout(2200);
+      await shot(`${i}-${place}-${stop}`);
+      await page.getByRole('button', { name: stop < stops ? /^Siguiente/ : /^Terminar/ }).click();
+    }
+    await page.getByRole('button', { name: 'Salir' }).click();
+    await expect(page.getByRole('button', { name: `Entrar: ${place}` })).toBeVisible();
+    await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
+  }
+
+  await planet(page).getByRole('button', { name: 'Buzón' }).click();
+  await page.getByRole('button', { name: 'Abrir el buzón' }).click({ timeout: 20_000 });
   await expect(page.getByRole('region', { name: 'Contacto' }).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/leonardo-glez-dev/');
-  await page.waitForTimeout(500);
-  await shot('6-mailbox');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(problems).toEqual([]);
 });
