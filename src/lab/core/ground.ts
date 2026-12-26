@@ -1,5 +1,4 @@
-import { IcosahedronGeometry, Matrix4, Vector3 } from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BufferGeometry, Float32BufferAttribute, IcosahedronGeometry, Matrix4, Vector3 } from 'three';
 
 export const RADIUS = 7;
 
@@ -9,18 +8,53 @@ export function groundAt({ x, y, z }: Vector3) {
   return RADIUS + hills * 0.11;
 }
 
+/**
+ * The sphere of IcosahedronGeometry(1, detail), raised to the ground. Three.js makes every triangle apart, and
+ * merging them afterwards took most of the planet's start-up, so here the faces share their points from the start.
+ */
 export function groundGeometry(detail: number) {
-  const sphere = new IcosahedronGeometry(1, detail);
-  sphere.deleteAttribute('uv');
-  sphere.deleteAttribute('normal');
-  const geometry = mergeVertices(sphere, 1e-5);
-  const position = geometry.getAttribute('position');
-  const direction = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    direction.fromBufferAttribute(position, i).normalize();
-    direction.multiplyScalar(groundAt(direction));
-    position.setXYZ(i, direction.x, direction.y, direction.z);
+  const corners = new IcosahedronGeometry(1).getAttribute('position');
+  const cols = detail + 1;
+  const points: number[] = [];
+  const index: number[] = [];
+  const known = new Map<number, number>();
+  const [a, b, c, left, end, point] = Array.from({ length: 6 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
+
+  /** The number of the point in that direction, new or already made by the face next door. */
+  const add = (direction: Vector3) => {
+    const { x, y, z } = direction.normalize();
+    // Far finer than the distance between points, and still a safe integer.
+    const key = (Math.round(x * 1e4) * 2 ** 16 + Math.round(y * 1e4)) * 2 ** 16 + Math.round(z * 1e4);
+    let id = known.get(key);
+    if (id === undefined) {
+      known.set(key, (id = points.length / 3));
+      const height = groundAt(direction);
+      points.push(x * height, y * height, z * height);
+    }
+    return id;
+  };
+
+  for (let face = 0; face < corners.count; face += 3) {
+    // Three.js writes the corners of a face in this order.
+    b.fromBufferAttribute(corners, face);
+    c.fromBufferAttribute(corners, face + 1);
+    a.fromBufferAttribute(corners, face + 2);
+    let row: number[] = [];
+    for (let i = 0; i <= cols; i++) {
+      const below = row;
+      const rows = cols - i;
+      left.lerpVectors(a, c, i / cols);
+      end.lerpVectors(b, c, i / cols);
+      row = Array.from({ length: rows + 1 }, (_, j) => add(point.lerpVectors(left, end, rows && j / rows)));
+      for (let k = 0; i > 0 && k <= rows; k++) {
+        index.push(below[k + 1]!, row[k]!, below[k]!);
+        if (k < rows) index.push(below[k + 1]!, row[k + 1]!, row[k]!);
+      }
+    }
   }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
