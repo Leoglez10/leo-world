@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, type RefObject } from 'react';
 import { MathUtils, Matrix4, Raycaster, Sphere, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
-import { OBSTACLES, type Place, type Spot } from '../world/layout';
+import { OBSTACLES, type Spot } from '../world/layout';
 import { keepInside, nearestSpot, ROOM_RADIUS } from '../world/rooms';
 import Dust from './Dust';
 import type { Game } from './game';
@@ -32,7 +32,7 @@ type Props = {
   open: string | null;
   labels: RefObject<HTMLElement | null>;
   onNear: (near: string | null) => void;
-  /** Someone got to the place they were sent to. */
+  /** Someone got to the spot they were sent to. */
   onArrive: (spot: string) => void;
   /** The world was touched while a panel was open. */
   onLeave: () => void;
@@ -115,8 +115,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onArrive, 
       const spot = clicked(spots, walker.up);
       planet.radius = radius;
       game.going = null;
-      if (spot && !room) game.goTo(spot as Place);
-      else if (spot) game.route = [spot.front.clone()];
+      if (spot) game.goTo(spot);
       else if (raycaster.ray.intersectSphere(planet, point)) {
         const goal = point.clone().normalize();
         if (room) keepInside(goal, room);

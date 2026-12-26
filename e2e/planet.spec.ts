@@ -157,9 +157,9 @@ test('go inside every building and out again', async ({ page, isMobile }, info) 
   await page.getByRole('button', { name: 'Presupuesto' }).click();
   await page.waitForTimeout(3000);
   await shot('2-banco-stop');
-  // Touching the room closes the panel and walks there.
+  // Touching the floor closes the panel and walks there.
   const { width, height } = page.viewportSize()!;
-  if (isMobile) await page.touchscreen.tap(width * 0.5, height * 0.3);
+  if (isMobile) await page.touchscreen.tap(width * 0.2, height * 0.44);
   else await page.mouse.click(width * 0.3, height * 0.85);
   await expect(page.locator('.panel')).toBeHidden();
   if (!isMobile) {
@@ -214,7 +214,16 @@ test('touching a building goes there and inside, unless the walk is given up', a
   await touchPlace();
   await expect(stage).toHaveAttribute('data-room', place.toLowerCase(), { timeout: 20_000 });
   await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1500);
+
+  // Touching a picture on the wall opens it, with no other step.
+  const picture = (await page.locator('.labels span').nth(1).boundingBox())!;
+  await touch(picture.x + picture.width / 2, picture.y + 70);
+  await expect(page.locator('.panel')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.panel')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('picture.png') });
+  await page.keyboard.press('Escape');
 
   // Out again: he stays out at the door, and one more touch goes back in.
   await page.getByRole('button', { name: 'Salir' }).click();

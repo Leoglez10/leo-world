@@ -1,5 +1,5 @@
 import { Vector2, Vector3 } from 'three';
-import { PLACES, routeTo, START, START_VIEW, type Place, type Spot } from '../world/layout';
+import { PLACES, routeTo, START, START_VIEW, type Spot } from '../world/layout';
 import { DOORSTEP, type Room } from '../world/rooms';
 import { createWalker, type Walker } from './sphere';
 
@@ -32,12 +32,12 @@ export function createGame() {
     spots: PLACES as readonly Spot[],
     /** The stop the tour is walking to: its panel is already open. */
     guided: null as string | null,
-    /** The place someone asked to visit: they go in on getting there. */
+    /** The spot someone asked to visit: they go in, or see it, on getting there. */
     going: null as string | null,
 
-    goTo(place: Place) {
-      this.route = routeTo(this.walker.up, place);
-      this.going = place.id;
+    goTo(spot: Spot) {
+      this.route = this.room ? [spot.front.clone()] : routeTo(this.walker.up, spot);
+      this.going = spot.id;
     },
     /** Whether they have just got where they were going. Giving up the walk gives up the visit too. */
     arrives(near: string | null) {

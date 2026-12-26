@@ -110,7 +110,7 @@ function place(id: PlaceId, { up, radius }: Obstacle, height: number, size: numb
 export const PLACES: Place[] = [place('casa', HOUSE, 0.6, 0.8), place('banco', BANK, 0.7, 1, bankLooksAt), place('gym', GYM, 0.7, 0.95), place('nubi', STATION, 1.2, 1.1), place('pulse', LAB, 0.7, 0.95), place('buzon', MAILBOX, 0.55, 0.5)];
 
 /** Points to walk through: along the path, the short way round, since nothing stands on it. */
-export function routeTo(from: Vector3, { front }: Place): Vector3[] {
+export function routeTo(from: Vector3, { front }: Spot): Vector3[] {
   const start = nearestIndex(from), end = nearestIndex(front), count = PATH.length;
   const ahead = (end - start + count) % count;
   const step = ahead <= count / 2 ? 1 : -1;
