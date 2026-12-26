@@ -9,7 +9,7 @@ import { useControls } from './core/useControls';
 import { CONTENT, contentOf, type PlaceId } from '../content/places';
 import Mailbox from './places/Mailbox';
 import Tour from './places/Tour';
-import { PLACES, routeTo } from './world/layout';
+import { PLACES } from './world/layout';
 import Planet from './world/Planet';
 import Room from './world/Room';
 import { EXIT, roomOf, type Room as Plan } from './world/rooms';
@@ -134,7 +134,7 @@ export default function Experience() {
     }
   }, [cross, exit, game, visit]);
   const goTo = (id: PlaceId) => {
-    game.route = routeTo(game.walker.up, PLACES.find((place) => place.id === id)!);
+    game.goTo(PLACES.find((place) => place.id === id)!);
   };
   const close = useCallback(() => {
     game.rest();
@@ -184,7 +184,7 @@ export default function Experience() {
           }}
         >
           <Suspense fallback={null}>
-            <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} onLeave={onLeave} onExit={exit} />
+            <Traveller game={game} calm={device.calm} open={open} labels={labels} onNear={onNear} onArrive={enter} onLeave={onLeave} onExit={exit} />
             <group visible={!room}>
               <Sky />
               <Planet game={game} calm={device.calm} high={device.high} awake={awake} visited={visited} />

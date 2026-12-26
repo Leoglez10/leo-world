@@ -20,7 +20,7 @@ async function open(page: Page, isMobile: boolean) {
 }
 async function goInside(page: Page, place: string) {
   await planet(page).getByRole('button', { name: new RegExp(`^${place}`) }).click();
-  await page.getByRole('button', { name: `Entrar: ${place}` }).click({ timeout: 20_000 });
+  await expect(page.locator('.stage')).toHaveAttribute('data-room', /./, { timeout: 20_000 }); // Leo goes in on his own.
   await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
   await page.waitForTimeout(1500);
 }
@@ -38,10 +38,7 @@ test('walk to the cloud, tour Nubi from the inside and come out to daylight', as
     await page.keyboard.up('ArrowUp');
   }
   await planet(page).getByRole('button', { name: 'Nubi' }).click();
-  await expect(page.getByRole('button', { name: 'Entrar: Nubi' })).toBeVisible({ timeout: 20_000 });
-  if (isMobile) await page.getByRole('button', { name: 'Entrar: Nubi' }).tap();
-  else await page.keyboard.press('e');
-  await expect(page.locator('.stage')).toHaveAttribute('data-room', 'nubi');
+  await expect(page.locator('.stage')).toHaveAttribute('data-room', 'nubi', { timeout: 20_000 });
   await page.waitForTimeout(1800);
   await shot('2-inside');
 
@@ -189,8 +186,42 @@ test('go inside every building and out again', async ({ page, isMobile }, info) 
   }
 
   await planet(page).getByRole('button', { name: 'Buzón' }).click();
-  await page.getByRole('button', { name: 'Abrir el buzón' }).click({ timeout: 20_000 });
-  await expect(page.getByRole('region', { name: 'Contacto' }).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/leonardo-glez-dev/');
+  await expect(page.getByRole('region', { name: 'Contacto' }).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/leonardo-glez-dev/', { timeout: 20_000 });
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test('touching a building goes there and inside, unless the walk is given up', async ({ page, isMobile }) => {
+  const problems = listen(page);
+  await open(page, isMobile);
+  await page.waitForTimeout(3500);
+  const stage = page.locator('.stage');
+  const place = isMobile ? 'Nubi' : 'Casa'; // The house is off a phone's first view.
+  const touch = (x: number, y: number) => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  const touchPlace = async () => {
+    const box = (await page.locator('.labels span', { hasText: place }).boundingBox())!;
+    await touch(box.x + box.width / 2, box.y + 70);
+  };
+
+  // Changing one's mind on the way: touching the ground nearby.
+  await touchPlace();
+  await page.waitForTimeout(300);
+  const { width, height } = page.viewportSize()!;
+  await touch(width * 0.4, height * 0.6);
+  await page.waitForTimeout(5000);
+  await expect(stage).not.toHaveAttribute('data-room');
+
+  await touchPlace();
+  await expect(stage).toHaveAttribute('data-room', place.toLowerCase(), { timeout: 20_000 });
+  await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
+  await page.waitForTimeout(500);
+
+  // Out again: he stays out at the door, and one more touch goes back in.
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(stage).not.toHaveAttribute('data-room');
+  await page.waitForTimeout(isMobile ? 9000 : 2500);
+  await expect(stage).not.toHaveAttribute('data-room');
+  await touchPlace();
+  await expect(stage).toHaveAttribute('data-room', place.toLowerCase());
   expect(problems).toEqual([]);
 });

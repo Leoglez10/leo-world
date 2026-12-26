@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, type RefObject } from 'react';
 import { MathUtils, Matrix4, Raycaster, Sphere, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
-import { OBSTACLES, routeTo, type Place, type Spot } from '../world/layout';
+import { OBSTACLES, type Place, type Spot } from '../world/layout';
 import { keepInside, nearestSpot, ROOM_RADIUS } from '../world/rooms';
 import Dust from './Dust';
 import type { Game } from './game';
@@ -32,6 +32,8 @@ type Props = {
   open: string | null;
   labels: RefObject<HTMLElement | null>;
   onNear: (near: string | null) => void;
+  /** Someone got to the place they were sent to. */
+  onArrive: (spot: string) => void;
   /** The world was touched while a panel was open. */
   onLeave: () => void;
   /** Someone walked out of the room. */
@@ -65,7 +67,7 @@ function placeLabels(list: HTMLElement | null, spots: readonly Spot[], camera: P
 }
 
 /** The person walking, the camera that follows them and the lights they carry. */
-export default function Traveller({ game, calm, open, labels, onNear, onLeave, onExit }: Props) {
+export default function Traveller({ game, calm, open, labels, onNear, onArrive, onLeave, onExit }: Props) {
   const model = useModels();
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const body = useRef<Group>(null!);
@@ -112,7 +114,9 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave, o
       raycaster.setFromCamera(game.tap, camera);
       const spot = clicked(spots, walker.up);
       planet.radius = radius;
-      if (spot) game.route = room ? [spot.front.clone()] : routeTo(walker.up, spot as Place);
+      game.going = null;
+      if (spot && !room) game.goTo(spot as Place);
+      else if (spot) game.route = [spot.front.clone()];
       else if (raycaster.ray.intersectSphere(planet, point)) {
         const goal = point.clone().normalize();
         if (room) keepInside(goal, room);
@@ -160,6 +164,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave, o
     const near = nearestSpot(spots, walker.up)?.id ?? null;
     if (near === game.guided) game.guided = null;
     if (near !== motion.near) onNear((motion.near = near));
+    if (game.arrives(near)) onArrive(near!);
     const shown = open ? spots.find((spot) => spot.id === open) : null;
     if (shown) {
       motion.focused = shown;
