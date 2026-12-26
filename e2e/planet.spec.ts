@@ -106,6 +106,34 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   expect(problems).toEqual([]);
 });
 
+test('a missing screenshot leaves an empty frame, and the day comes only once', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Same code on every screen');
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.route('**/projects/*.webp', (route) => route.abort());
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // Rooms change without a curtain.
+  await open(page, isMobile);
+  const stage = page.locator('.stage');
+  await page.evaluate(() => {
+    const seen: (string | null)[] = [];
+    Object.assign(window, { seen });
+    const element = document.querySelector('.stage')!;
+    new MutationObserver(() => seen.push(element.getAttribute('data-awake'))).observe(element, { attributeFilter: ['data-awake'] });
+  });
+  for (const place of ['Nubi', 'Banco']) {
+    await goInside(page, place);
+    await expect(stage).toHaveAttribute('data-room', place.toLowerCase());
+    await expect(page.locator('canvas')).toBeVisible();
+    await page.keyboard.down('KeyS');
+    await expect(stage).not.toHaveAttribute('data-room', { timeout: 6000 });
+    await page.keyboard.up('KeyS');
+    await expect(stage).toHaveAttribute('data-awake', 'true');
+    await expect(page.getByRole('status')).toHaveText(place === 'Nubi' ? 'Se hizo de día en el planeta.' : 'Estás de vuelta en el planeta.');
+  }
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['true']);
+  expect(problems).toEqual([]);
+});
+
 test('go inside every building and out again', async ({ page, isMobile }, info) => {
   test.setTimeout(150_000);
   const problems = listen(page);

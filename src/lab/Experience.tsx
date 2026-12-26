@@ -76,7 +76,10 @@ export default function Experience() {
   const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
   useControls(stage, stick, game);
 
-  const awake = visited.has('nubi') && !room;
+  /** Day comes on leaving Nubi, and stays. */
+  const [awake, setAwake] = useState(false);
+  /** What a screen reader hears on coming out of a building. */
+  const [news, setNews] = useState('');
   const mark = (id: string) => setVisited((all) => new Set(all).add(id));
   const onReady = useCallback(() => setReady(true), []);
   const onNear = useCallback((spot: string | null) => {
@@ -106,7 +109,12 @@ export default function Experience() {
       }, BEHIND);
     }, CURTAIN);
   }, [device, game]);
-  const exit = useCallback(() => cross(() => game.exit()), [cross, game]);
+  const exit = useCallback(() => cross(() => {
+    const dawn = game.room?.id === 'nubi' && !awake;
+    if (dawn) setAwake(true);
+    setNews(dawn ? 'Se hizo de día en el planeta.' : 'Estás de vuelta en el planeta.');
+    game.exit();
+  }), [awake, cross, game]);
   /** Walks to a stop with its panel already open. */
   const visit = useCallback((stop: string) => {
     game.route = [game.spots.find((spot) => spot.id === stop)!.front.clone()];
@@ -224,7 +232,7 @@ export default function Experience() {
       {room && open && <Tour key={open} room={room} open={open} onVisit={visit} onClose={close} />}
       {!room && open === 'buzon' && <Mailbox onClose={close} />}
 
-      <p className="visually-hidden" role="status">{inside ? `Estás dentro: ${inside.title}. ${inside.lead}` : awake && 'Se hizo de día en el planeta.'}</p>
+      <p className="visually-hidden" role="status">{inside ? `Estás dentro: ${inside.title}. ${inside.lead}` : news}</p>
     </>
   );
 }

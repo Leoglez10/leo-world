@@ -45,13 +45,12 @@ function clicked(spots: readonly Spot[], up: Vector3): Spot | undefined {
 }
 
 /** Keeps each name over its building, and hides those round the horizon. */
-function placeLabels(list: HTMLElement | null, spots: readonly Spot[], camera: PerspectiveCamera, up: Vector3, size: { width: number; height: number }, show: boolean) {
+function placeLabels(list: HTMLElement | null, spots: readonly Spot[], camera: PerspectiveCamera, up: Vector3, size: { width: number; height: number }, show: boolean, indoors: boolean) {
   if (!list) return;
   camera.updateMatrixWorld();
   spots.forEach((place, i) => {
     const label = list.children[i] as HTMLElement | undefined;
     if (!label) return; // React has yet to catch up with a change of room.
-    const indoors = place.reach < 0.01;
     const visible = show && place.up.angleTo(up) < 0.95;
     point.copy(place.up).multiplyScalar(place.centre.length() + place.size + 0.15).project(camera);
     const across = ((point.x + 1) / 2) * size.width;
@@ -150,7 +149,10 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave, o
       motion.last.copy(walker.up);
       walk(walker, walker.heading.clone(), step);
       if (!room) pushOut(walker, OBSTACLES);
-      else if (keepInside(walker.up, room) && direction && direction.z > 0.5 && !game.route.length) onExit();
+      else if (keepInside(walker.up, room) && direction && direction.z > 0.5 && !game.route.length) {
+        onExit();
+        if (game.room !== room) return; // Already outside: the rest of this frame belongs to the room.
+      }
       const moved = walker.up.angleTo(motion.last);
       motion.stuck = direction && moved < step * 0.35 ? motion.stuck + delta : 0;
     }
@@ -229,7 +231,7 @@ export default function Traveller({ game, calm, open, labels, onNear, onLeave, o
     if (room) point.copy(motion.up).multiplyScalar(radius + 1).addScaledVector(motion.view, 0.8);
     else point.copy(motion.up).multiplyScalar(RADIUS / motion.zoom).addScaledVector(motion.view, 1.5 / motion.zoom).addScaledVector(walker.heading, calm ? 0 : motion.speed * 0.12);
     camera.lookAt(point.lerp(motion.focused.centre, motion.focus));
-    placeLabels(labels.current, spots, camera, walker.up, size, !open && !celebrating);
+    placeLabels(labels.current, spots, camera, walker.up, size, !open && !celebrating, !!room);
 
     // What every material reads.
     world.eye.value.copy(camera.position);

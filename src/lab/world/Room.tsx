@@ -1,6 +1,6 @@
-import { useFrame, useLoader } from '@react-three/fiber';
-import { Suspense, useMemo, useRef } from 'react';
-import { BoxGeometry, SRGBColorSpace, TextureLoader, type BufferGeometry, type Group } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BoxGeometry, SRGBColorSpace, TextureLoader, type BufferGeometry, type Group, type Texture } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Picture, PlaceId, Prop } from '../../content/places';
 import { seeded } from '../core/ground';
@@ -125,12 +125,23 @@ function Ranks() {
 const PROPS: Record<Prop, () => React.JSX.Element> = { desk: Desk, shelf: Shelf, board: Board, ranks: Ranks };
 
 function Photo({ src, width, height }: { src: string; width: number; height: number }) {
-  const map = useLoader(TextureLoader, src);
-  const material = useMemo(() => {
-    map.colorSpace = SRGBColorSpace;
-    return photo(map);
-  }, [map]);
-  return <mesh material={material} position={[0, 0, 0.055]}><planeGeometry args={[width, height]} /></mesh>;
+  // Not useLoader: a picture that fails to load would throw and take the whole world with it.
+  const [material, setMaterial] = useState<ReturnType<typeof photo> | null>(null);
+  useEffect(() => {
+    let gone = false;
+    let map: Texture | undefined;
+    new TextureLoader().loadAsync(src).then((loaded) => {
+      if (gone) return loaded.dispose();
+      map = loaded;
+      map.colorSpace = SRGBColorSpace;
+      setMaterial(photo(map));
+    }, () => {}); // The frame stays empty; the panel still tells the story.
+    return () => {
+      gone = true;
+      map?.dispose();
+    };
+  }, [src]);
+  return material && <mesh material={material} position={[0, 0, 0.055]}><planeGeometry args={[width, height]} /></mesh>;
 }
 
 /** A picture in its frame, with a lamp over it. */
@@ -140,7 +151,7 @@ function Frame({ show, trim }: { show: Picture; trim: string }) {
   return (
     <group position={[0, 1.42, 0.05]}>
       <Block size={[Number((wide + 0.14).toFixed(2)), Number((tall + 0.14).toFixed(2)), 0.08]} at={[0, 0, 0]} color={trim} />
-      <Suspense fallback={null}><Photo src={show.src} width={wide} height={tall} /></Suspense>
+      <Photo src={show.src} width={wide} height={tall} />
       <Block shine size={[0.5, 0.05, 0.1]} at={[0, tall / 2 + 0.17, 0.12]} color="#ffe2a8" />
     </group>
   );

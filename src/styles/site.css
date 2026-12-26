@@ -101,8 +101,8 @@ dt { flex: 0 0 8rem; color: var(--soft); }
 .stage canvas { image-rendering: pixelated; }
 /* Once the sky is bright, the words over it turn dark. */
 .intro, .intro p { transition: color 1.2s 1.4s; }
-.world:has(.stage[data-awake]) :is(.intro, .intro p) { color: #14233f; }
-.world:has(.stage[data-awake]) .intro a { text-decoration-color: #14233f; }
+.world:has(.stage[data-awake]:not([data-room])) :is(.intro, .intro p) { color: #14233f; }
+.world:has(.stage[data-awake]:not([data-room])) .intro a { text-decoration-color: #14233f; }
 
 /* Names over the buildings; the frame loop moves them. */
 .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -10,6 +10,7 @@ export type Prop = 'desk' | 'shelf' | 'board' | 'ranks';
 
 /** One step of the tour inside a building. */
 export type Stop = {
+  /** Unique among all stops and places: what has been visited is kept in one set. */
   id: string;
   /** Short: it hangs over the stop in the room. */
   name: string;
