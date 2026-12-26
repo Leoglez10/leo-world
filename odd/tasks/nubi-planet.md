@@ -1,5 +1,5 @@
 # nubi-planet
-Objective: playable prototype of "Luz propia" with one small planet (Nubi), a walking character and a follow camera, to try on a computer and a phone.
+Objective: playable prototype of "Leo World" (first called "Luz propia") with one small planet (Nubi), a walking character and a follow camera, to try on a computer and a phone.
 Branch: `feat/nubi-planet`. Delivery: `ask-on-risk`, no push. Test runner: `bun test`; types: `bun run typecheck`.
 
 ## Specs

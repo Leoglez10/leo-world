@@ -1,4 +1,4 @@
-# Luz propia
+# Leo World
 
 Prototype of Leonardo González's next portfolio: a small pixel-art planet you walk around, where every building is a project. Going inside starts a tour of it, with its real screens on the walls: the house (about me), the bank ([Finanzas](https://github.com/Leoglez10/finanzas)), the gym ([Sistema de Disciplina](https://github.com/Leoglez10/habit-tracker-gym)), the cloud ([Nubi](https://github.com/Leoglez10/nubi)), the laboratory ([Pulse](https://github.com/Leoglez10/pulse)) and a mailbox for contact. It is dusk until you visit the cloud.
 
