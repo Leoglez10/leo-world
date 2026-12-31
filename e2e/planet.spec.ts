@@ -123,7 +123,7 @@ test('a missing screenshot leaves an empty frame, and the day comes only once', 
     await expect(stage).toHaveAttribute('data-room', place.toLowerCase());
     await expect(page.locator('canvas')).toBeVisible();
     await page.keyboard.down('KeyS');
-    await expect(stage).not.toHaveAttribute('data-room', { timeout: 6000 });
+    await page.waitForFunction(() => !document.querySelector('.stage')!.hasAttribute('data-room'), null, { timeout: 6000 }); // Checked every frame: held any longer, the key walks Leo away from the door.
     await page.keyboard.up('KeyS');
     await expect(stage).toHaveAttribute('data-awake', 'true');
     await expect(page.getByRole('status')).toHaveText(place === 'Nubi' ? 'Se hizo de día en el planeta.' : 'Estás de vuelta en el planeta.');
@@ -166,7 +166,7 @@ test('go inside every building and out again', async ({ page, isMobile }, info) 
   if (!isMobile) {
     // Walking out through the open front leaves the building.
     await page.keyboard.down('KeyS');
-    await expect(page.locator('.stage')).not.toHaveAttribute('data-room', { timeout: 6000 });
+    await page.waitForFunction(() => !document.querySelector('.stage')!.hasAttribute('data-room'), null, { timeout: 6000 }); // Checked every frame: held any longer, the key walks Leo away from the door.
     await page.keyboard.up('KeyS');
   } else await page.getByRole('button', { name: 'Salir' }).click();
   await expect(page.getByRole('button', { name: 'Entrar: Banco' })).toBeVisible();
