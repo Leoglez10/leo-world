@@ -1,13 +1,25 @@
 ---
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/site.css';
-import { CONTENT, contentOf, linksOf } from '../content/places';
+import { contentOf } from '../content/places';
 import Experience from '../lab/Experience';
 import planet from '../assets/planet.glb?url';
 
 const home = 'https://leoglez.com/';
 const title = 'Leonardo González · Desarrollador full-stack en Guadalajara';
 const description = 'Portafolio de Leonardo González, desarrollador full-stack en Guadalajara. Camina por un planeta pequeño donde cada edificio es un proyecto.';
+const casa = contentOf('casa');
+const quien = casa.stops.find((stop) => stop.id === 'quien')!;
+const comoTrabajo = casa.stops.find((stop) => stop.id === 'como-trabajo')!;
+const busco = casa.stops.find((stop) => stop.id === 'busco')!;
+const featured = (['banco', 'nubi', 'gym', 'pulse'] as const).map((id) => contentOf(id));
+const otros = contentOf('puesto').stops;
+const contacto = contentOf('buzon');
+const indexItems = [
+  ...featured.map(({ id, title }) => ({ id, label: title })),
+  ...otros.map(({ id, title }) => ({ id, label: title })),
+  { id: 'buzon', label: 'Contacto' },
+];
 /** The same facts as the page, for search engines. */
 const about = {
   '@context': 'https://schema.org',
@@ -53,7 +65,7 @@ const about = {
   </head>
   <body>
     <main>
-      <div class="world">
+      <div id="top" class="world">
         <header class="intro">
           <h1>Leonardo González</h1>
           <p>Desarrollador full-stack. Estudio Ingeniería en Computación en Guadalajara.</p>
@@ -69,27 +81,116 @@ const about = {
       </div>
 
       <div id="texto" class="text" tabindex="-1">
-        {CONTENT.filter((place) => place.id !== 'senal').map((place) => (
-          <article aria-labelledby={place.id}>
-            <h2 id={place.id}>{place.title}</h2>
-            <p class="lead">{place.lead}</p>
-            {place.stops.map((stop) => {
-              const links = linksOf(place, stop);
-              // A project of its own inside the house, or the project of the building.
-              const project = stop.links ? stop.title : place.title;
-              return (
-                <section>
-                  <h3>{stop.title}</h3>
-                  {typeof stop.show === 'object' && <img {...stop.show} loading="lazy" decoding="async" data-tall={stop.show.height > stop.show.width || undefined} />}
-                  {stop.text.map((paragraph) => <p>{paragraph}</p>)}
-                  {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
-                  {links.length > 0 && <p class="links">{links.map(({ label, href }) => <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${project}` : undefined}>{label}</a>)}</p>}
-                </section>
-              );
-            })}
-            {place.stops.length === 0 && <p class="links">{place.links.map(({ label, href }) => <a href={href}>{label}</a>)}</p>}
-          </article>
-        ))}
+        <section class="about-band" aria-labelledby="casa">
+          <div class="about-main">
+            <h2 id="casa">{casa.title}</h2>
+            <p class="lead">{casa.lead}</p>
+            {quien.text.map((paragraph) => <p>{paragraph}</p>)}
+            <h3>{comoTrabajo.title}</h3>
+            {comoTrabajo.text.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+          <aside class="about-aside" aria-labelledby="busco">
+            <h3 id="busco">{busco.title}</h3>
+            {busco.text.map((paragraph) => <p class="lead">{paragraph}</p>)}
+            <dl>
+              {busco.facts?.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}
+              {comoTrabajo.facts?.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}
+            </dl>
+            {busco.links && (
+              <p class="links">
+                {busco.links.map(({ label, href }) => <a href={href}>{label}</a>)}
+              </p>
+            )}
+          </aside>
+        </section>
+
+        <nav class="work-index" aria-label="Ir a un proyecto">
+          {indexItems.map(({ id, label }) => <a href={`#${id}`}>{label}</a>)}
+        </nav>
+
+        <section class="work-band" aria-labelledby="proyectos">
+          <h2 id="proyectos" class="band-title">Proyectos</h2>
+
+          {featured.map((place, index) => {
+            const [first, ...rest] = place.stops;
+            const layout = index === 1 ? 'split' : place.id === 'gym' ? 'mobile' : 'editorial';
+            return (
+              <article class="project" data-layout={layout} aria-labelledby={place.id}>
+                <header class="project-head">
+                  <div>
+                    <h3 id={place.id}>{place.title}</h3>
+                    <p class="lead">{place.lead}</p>
+                  </div>
+                  {place.links.length > 0 && (
+                    <p class="links">
+                      {place.links.map(({ label, href }) => (
+                        <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${place.title}` : undefined}>{label}</a>
+                      ))}
+                    </p>
+                  )}
+                </header>
+
+                {first && (
+                  <div class="project-lead-stop">
+                    {typeof first.show === 'object' && (
+                      <img {...first.show} loading="lazy" decoding="async" data-tall={first.show.height > first.show.width || undefined} />
+                    )}
+                    <div class="stop-copy">
+                      <h4>{first.title}</h4>
+                      {first.text.map((paragraph) => <p>{paragraph}</p>)}
+                    </div>
+                  </div>
+                )}
+
+                <div class="project-stops">
+                  {rest.map((stop) => (
+                    <div class="stop-block">
+                      {typeof stop.show === 'object' && (
+                        <img {...stop.show} loading="lazy" decoding="async" data-tall={stop.show.height > stop.show.width || undefined} />
+                      )}
+                      <h4>{stop.title}</h4>
+                      {stop.text.map((paragraph) => <p>{paragraph}</p>)}
+                      {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
+                    </div>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
+
+          <div class="other-projects">
+            {otros.map((stop) => (
+              <article class="project-card" aria-labelledby={stop.id}>
+                {typeof stop.show === 'object' && (
+                  <img {...stop.show} loading="lazy" decoding="async" />
+                )}
+                <h3 id={stop.id}>{stop.title}</h3>
+                {stop.text.map((paragraph) => <p>{paragraph}</p>)}
+                {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
+                {stop.links && (
+                  <p class="links">
+                    {stop.links.map(({ label, href }) => (
+                      <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${stop.title}` : undefined}>{label}</a>
+                    ))}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <article class="contact-band" aria-labelledby="buzon">
+          <div>
+            <h2 id="buzon">{contacto.title}</h2>
+            <p class="lead">{contacto.lead}</p>
+          </div>
+          <div class="contact-actions">
+            {contacto.links.map(({ label, href }, i) => (
+              <a href={href} class={i === 0 ? 'cta' : undefined}>{label}</a>
+            ))}
+            <a href="#top" class="back-top">Volver al planeta</a>
+          </div>
+        </article>
       </div>
     </main>
   </body>
