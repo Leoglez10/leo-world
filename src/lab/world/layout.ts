@@ -23,6 +23,8 @@ const GYM: Obstacle = { up: from(-0.66, -0.32), radius: 0.145 };
 const LAB: Obstacle = { up: from(2.35, -0.46), radius: 0.12 };
 const MAILBOX: Obstacle = { up: from(-0.2, 0.44), radius: 0.04 };
 const STALL: Obstacle = { up: from(3.1, 0.3), radius: 0.09 };
+/** Street sign near the start, pointing along the path towards the house. */
+const SIGN: Obstacle = { up: from(0.24, 0.02), radius: 0.04 };
 
 /** The cobbled path: past the house and the cloud, by the bank, round the planet past the stall and the gym, and back. */
 const bends = ([[0, 0.16], [0.22, 0.24], [0.44, 0.24], [0.58, 0.02], [0.78, -0.2], [1.05, -0.2], [1.3, 0.05], [1.7, 0.2], [2.2, -0.05], [2.7, -0.22], [3.2, 0], [3.7, 0.25], [4.2, 0.1], [4.7, -0.2], [5.2, -0.1], [5.75, 0.12]] as const)
@@ -30,7 +32,7 @@ const bends = ([[0, 0.16], [0.22, 0.24], [0.44, 0.24], [0.58, 0.02], [0.78, -0.2
 export const PATH = new CatmullRomCurve3(bends, true).getPoints(40).slice(0, -1).map((point) => point.normalize());
 
 const random = seeded(20261224);
-const landmarks = [STATION, POND, HOUSE, BANK, GYM, LAB, MAILBOX, STALL];
+const landmarks = [STATION, POND, HOUSE, BANK, GYM, LAB, MAILBOX, STALL, SIGN];
 const isFree = (up: Vector3, gap: number) =>
   up.angleTo(START) > 0.14 + gap && landmarks.every((mark) => up.angleTo(mark.up) > mark.radius + gap) && PATH.every((point) => up.angleTo(point) > 0.09 + gap);
 
@@ -74,13 +76,15 @@ export const GYM_MATRIX = facingPath(GYM);
 export const LAB_MATRIX = facingPath(LAB);
 export const MAILBOX_MATRIX = facingPath(MAILBOX);
 export const STALL_MATRIX = facingPath(STALL);
+/** The street sign faces the house so its arrow points visitors there. */
+export const SIGN_MATRIX = standing(new Matrix4(), SIGN.up, facing(SIGN.up, HOUSE.up));
 /** The cloud shows its wide side to whoever arrives along the path. */
 export const STATION_MATRIX = standing(new Matrix4(), STATION.up, facing(STATION.up, START).negate(), 0.42);
 
 const shadow = (up: Vector3, radius: number) => standing(new Matrix4(), up, tangentAt(up), 0.02).scale(new Vector3(radius, 1, radius));
 export const SHADOWS = [
   ...trees.map((up) => shadow(up, 0.5)), ...bushes.map((up) => shadow(up, 0.4)),
-  shadow(HOUSE.up, 0.92), shadow(BANK.up, 1.2), shadow(GYM.up, 1.1), shadow(LAB.up, 0.98), shadow(MAILBOX.up, 0.34), shadow(STALL.up, 0.62), shadow(STATION.up, 1.05),
+  shadow(HOUSE.up, 0.92), shadow(BANK.up, 1.2), shadow(GYM.up, 1.1), shadow(LAB.up, 0.98), shadow(MAILBOX.up, 0.34), shadow(STALL.up, 0.62), shadow(SIGN.up, 0.3), shadow(STATION.up, 1.05),
 ];
 
 export const OBSTACLES: Obstacle[] = [
@@ -107,7 +111,16 @@ function place(id: PlaceId, { up, radius }: Obstacle, height: number, size: numb
   const front = up.clone().applyAxisAngle(new Vector3().crossVectors(up, facing(up, door)).normalize(), radius + 0.06);
   return { id, up, radius, reach: radius + 0.14, front, centre: up.clone().multiplyScalar(RADIUS + height), size };
 }
-export const PLACES: Place[] = [place('casa', HOUSE, 0.6, 0.8), place('banco', BANK, 0.7, 1, bankLooksAt), place('gym', GYM, 0.7, 0.95), place('nubi', STATION, 1.2, 1.1), place('pulse', LAB, 0.7, 0.95), place('buzon', MAILBOX, 0.55, 0.5)];
+export const PLACES: Place[] = [
+  place('casa', HOUSE, 0.6, 0.8),
+  place('banco', BANK, 0.7, 1, bankLooksAt),
+  place('gym', GYM, 0.7, 0.95),
+  place('nubi', STATION, 1.2, 1.1),
+  place('pulse', LAB, 0.7, 0.95),
+  place('puesto', STALL, 0.65, 0.75),
+  place('senal', SIGN, 0.65, 0.55),
+  place('buzon', MAILBOX, 0.55, 0.5),
+];
 
 /** Points to walk through: along the path, the short way round, since nothing stands on it. */
 export function routeTo(from: Vector3, { front }: Spot): Vector3[] {

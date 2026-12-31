@@ -8,6 +8,7 @@ import Traveller from './core/Traveller';
 import { useControls } from './core/useControls';
 import { CONTENT, contentOf, type PlaceId } from '../content/places';
 import Mailbox from './places/Mailbox';
+import Signpost from './places/Signpost';
 import Tour from './places/Tour';
 import { PLACES } from './world/layout';
 import Planet from './world/Planet';
@@ -85,6 +86,10 @@ export default function Experience() {
   const onNear = useCallback((spot: string | null) => {
     setNear(spot);
     if (!spot && !game.guided) setOpen(null); // Walking away closes the panel.
+    else if (game.autoOpen(spot)) {
+      setOpen(spot);
+      mark(spot);
+    }
   }, [game]);
   const onLeave = useCallback(() => setOpen(null), []);
 
@@ -133,9 +138,10 @@ export default function Experience() {
       mark(spot);
     }
   }, [cross, exit, game, visit]);
-  const goTo = (id: PlaceId) => {
+  const goTo = useCallback((id: PlaceId) => {
+    setOpen(null);
     game.goTo(PLACES.find((place) => place.id === id)!);
-  };
+  }, [game]);
   const close = useCallback(() => {
     game.rest();
     setOpen(null);
@@ -147,6 +153,7 @@ export default function Experience() {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'Escape' && room) return open ? close() : exit();
       if (event.code !== 'KeyE') return;
+      if (!room && open === 'senal') return goTo('casa');
       if (room && open) {
         const next = room.stops[room.stops.findIndex((stop) => stop.id === open) + 1];
         if (next) visit(next.id);
@@ -156,7 +163,7 @@ export default function Experience() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [near, open, room, enter, exit, visit, close]);
+  }, [near, open, room, enter, exit, visit, close, goTo]);
 
   const dpr = useMemo(() => 1 / pixelSize(), []);
 
@@ -168,7 +175,8 @@ export default function Experience() {
   const main = !near ? (room ? 'Empezar el recorrido' : null)
     : near === EXIT ? 'Salir'
     : room ? `Ver: ${room.stops.find((stop) => stop.id === near)?.name}`
-    : near === 'buzon' ? 'Abrir el buzón' : `Entrar: ${contentOf(near as PlaceId).place}`;
+    : near === 'buzon' ? 'Abrir el buzón'
+    : near === 'senal' ? 'Leer la señal' : `Entrar: ${contentOf(near as PlaceId).place}`;
 
   return (
     <>
@@ -230,6 +238,7 @@ export default function Experience() {
         </div>
       )}
       {room && open && <Tour key={open} room={room} open={open} onVisit={visit} onClose={close} />}
+      {!room && open === 'senal' && <Signpost onGoTo={goTo} onClose={close} />}
       {!room && open === 'buzon' && <Mailbox onClose={close} />}
 
       <p className="visually-hidden" role="status">{inside ? `Estás dentro: ${inside.title}. ${inside.lead}` : news}</p>

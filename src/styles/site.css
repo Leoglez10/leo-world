@@ -29,7 +29,7 @@ kbd { font: 600 0.8em var(--mono); margin-left: 0.35rem; padding: 0.05rem 0.4rem
 
 .world { position: relative; height: 100svh; min-height: 24rem; overflow: hidden; }
 .stage { position: absolute; inset: 0; opacity: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-.stage[data-ready] { opacity: 1; transition: opacity 1.2s; }
+.stage[data-ready] { opacity: 1; transition: opacity 0.4s; }
 .notice { position: absolute; inset: auto var(--edge) max(2rem, env(safe-area-inset-bottom)); text-align: center; color: var(--soft); }
 .stage[data-ready] ~ .notice { display: none; }
 

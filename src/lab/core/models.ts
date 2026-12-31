@@ -1,8 +1,9 @@
 import { useLoader } from '@react-three/fiber';
 import { Float32BufferAttribute, Vector3, type BufferGeometry, type Mesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import planet from '../../assets/planet.glb?url';
 
-/** Node names in public/models/planet.glb: see assets-src/planet.js. */
+/** Node names in src/assets/planet.glb: see assets-src/planet.js. */
 export type ModelName =
   | 'Head' | 'Hair' | 'Shirt' | 'Sleeve' | 'Forearm' | 'Watch' | 'Thigh' | 'Shin' | 'Trainer' | 'LanternFrame' | 'LanternBase' | 'LanternGlow'
   | 'CloudMain' | 'CloudSmallA' | 'CloudSmallB' | 'Bucket' | 'Trunk' | 'Crown' | 'Bush' | 'Rock' | 'Tuft'
@@ -11,8 +12,6 @@ export type ModelName =
   | 'GymWall' | 'GymTrim' | 'GymDoor' | 'GymWindows' | 'BarbellBar' | 'BarbellPlates'
   | 'LabWall' | 'LabDome' | 'LabTrim' | 'LabDoor' | 'LabWindows' | 'LabMast' | 'LabLight'
   | 'MailPost' | 'MailBody' | 'MailTop' | 'MailDoor' | 'MailFlag';
-
-const URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/models/planet.glb`;
 
 const ready = new WeakSet<BufferGeometry>();
 const corner = new Vector3();
@@ -31,7 +30,7 @@ function unpack({ geometry, matrix }: Mesh) {
 
 /** Only the shapes: every material is written in shading.ts. */
 export function useModels() {
-  const { nodes } = useLoader(GLTFLoader, URL) as unknown as { nodes: Record<string, Mesh> };
+  const { nodes } = useLoader(GLTFLoader, planet) as unknown as { nodes: Record<string, Mesh> };
   return (name: ModelName): BufferGeometry => {
     const mesh = nodes[name];
     if (!mesh?.geometry) throw new Error(`planet.glb has no model called ${name}`);
@@ -39,4 +38,4 @@ export function useModels() {
     return mesh.geometry;
   };
 }
-useLoader.preload(GLTFLoader, URL);
+useLoader.preload(GLTFLoader, planet);

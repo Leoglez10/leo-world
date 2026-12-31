@@ -1,6 +1,6 @@
 import { Vector2, Vector3 } from 'three';
 import { PLACES, routeTo, START, START_VIEW, type Spot } from '../world/layout';
-import { DOORSTEP, type Room } from '../world/rooms';
+import { DOORSTEP, EXIT, type Room } from '../world/rooms';
 import { createWalker, type Walker } from './sphere';
 
 const copy = (to: Walker, from: Walker) => {
@@ -44,6 +44,11 @@ export function createGame() {
       const there = this.going !== null && this.going === near;
       if (there || !this.route.length) this.going = null;
       return there;
+    },
+    /** Whether approaching this spot should open its panel on its own. */
+    autoOpen(near: string | null): near is string {
+      if (!near || this.guided || (this.going && this.going !== near)) return false;
+      return this.room ? near !== EXIT : near === 'senal';
     },
     enter(room: Room) {
       copy(outside, this.walker);

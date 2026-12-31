@@ -12,12 +12,13 @@ import { ROOM_RADIUS, type Room as Plan } from './rooms';
 type Look = { floor: [string, string, number, number]; wall: string; trim: string; rug: string; beyond: string };
 
 /** Floor: two colours and the size of each board or tile. */
-const LOOKS: Record<Exclude<PlaceId, 'buzon'>, Look> = {
+const LOOKS: Record<Exclude<PlaceId, 'buzon' | 'senal'>, Look> = {
   casa: { floor: ['#b9834f', '#a87343', 0.32, 40], wall: '#ead9b5', trim: '#8a5a3c', rug: '#c2574a', beyond: '#2a2035' },
   banco: { floor: ['#e8e1d2', '#b9c4d6', 0.7, 0.7], wall: '#cfd9e6', trim: '#f2bd4a', rug: '#345f9c', beyond: '#1a2440' },
   gym: { floor: ['#474b59', '#3d414e', 0.9, 0.9], wall: '#c9705a', trim: '#4b5468', rug: '#2f3340', beyond: '#241d27' },
   nubi: { floor: ['#ffffff', '#e6f1fb', 1.1, 1.1], wall: '#ffffff', trim: '#ff9a55', rug: '#bfdcf3', beyond: '#8fc4e8' },
   pulse: { floor: ['#d3dbe4', '#c2ccd8', 0.6, 0.6], wall: '#e4eaf0', trim: '#4b5468', rug: '#79b8d1', beyond: '#16283a' },
+  puesto: { floor: ['#c89b6e', '#b5885c', 0.4, 30], wall: '#f2e6cf', trim: '#b9793f', rug: '#d8503f', beyond: '#2b2024' },
 };
 
 const LINE = outline('#2c2a3f');
@@ -210,6 +211,14 @@ function Decor({ id, half, back, calm }: { id: PlaceId; half: number; back: numb
       </group>
       <group position={[-side, 0.1, -0.5]} scale={1.1}>{part(model('Bucket'), '#f08a3c')}</group>
       <group position={[side, 0.1, -0.5]} scale={1.1}>{part(model('Bucket'), '#f08a3c')}</group>
+    </>
+  );
+  if (id === 'puesto') return (
+    <>
+      {plant(-side, back + 0.6)}
+      {plant(side, back + 0.6)}
+      <Block size={[0.55, 0.55, 0.55]} at={[-side, 0.275, 0.25]} color="#b9793f" />
+      <Block size={[0.42, 0.42, 0.42]} at={[side, 0.21, 0.3]} color="#b9793f" />
     </>
   );
   return (

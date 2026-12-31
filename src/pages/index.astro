@@ -1,11 +1,31 @@
 ---
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/site.css';
-import { CONTENT, linksOf } from '../content/places';
+import { CONTENT, contentOf, linksOf } from '../content/places';
 import Experience from '../lab/Experience';
+import planet from '../assets/planet.glb?url';
 
-const title = 'Leonardo González · Leo World';
+const home = 'https://leoglez.com/';
+const title = 'Leonardo González · Desarrollador full-stack en Guadalajara';
 const description = 'Portafolio de Leonardo González, desarrollador full-stack en Guadalajara. Camina por un planeta pequeño donde cada edificio es un proyecto.';
+/** The same facts as the page, for search engines. */
+const about = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: home,
+  name: title,
+  inLanguage: 'es-MX',
+  mainEntity: {
+    '@type': 'Person',
+    name: 'Leonardo González',
+    url: home,
+    jobTitle: 'Desarrollador full-stack',
+    description: contentOf('casa').lead,
+    affiliation: { '@type': 'CollegeOrUniversity', name: 'Universidad de Guadalajara' },
+    address: { '@type': 'PostalAddress', addressLocality: 'Guadalajara', addressCountry: 'MX' },
+    sameAs: ['https://github.com/Leoglez10', 'https://www.linkedin.com/in/leonardo-glez-dev/'],
+  },
+};
 ---
 <!doctype html>
 <html lang="es">
@@ -14,8 +34,21 @@ const description = 'Portafolio de Leonardo González, desarrollador full-stack 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#22355c" />
     <meta name="description" content={description} />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" href="data:," />
+    <link rel="canonical" href={home} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:url" content={home} />
+    <meta property="og:site_name" content="Leo World" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${home}og.jpg`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Leo de espaldas sobre un planeta pequeño en pixel art, con una casa, una nube y un camino de piedra" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />
+    <link rel="preload" href={planet} as="fetch" crossorigin="anonymous" />
     <title>{title}</title>
   </head>
   <body>
@@ -36,7 +69,7 @@ const description = 'Portafolio de Leonardo González, desarrollador full-stack 
       </div>
 
       <div id="texto" class="text" tabindex="-1">
-        {CONTENT.map((place) => (
+        {CONTENT.filter((place) => place.id !== 'senal').map((place) => (
           <article aria-labelledby={place.id}>
             <h2 id={place.id}>{place.title}</h2>
             <p class="lead">{place.lead}</p>

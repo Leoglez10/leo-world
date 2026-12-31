@@ -2,7 +2,7 @@
 # Exports the open Baku scene and makes it small: no texture coordinates, merged points, fewer triangles, short numbers.
 # Works on a copy: if a step fails, the published file stays as it was.
 set -e
-out="$PWD/public/models/planet.glb"
+out="$PWD/src/assets/planet.glb"
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT
 new="$dir/planet.glb"

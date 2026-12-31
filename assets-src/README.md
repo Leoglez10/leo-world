@@ -4,7 +4,7 @@
 
 ```sh
 ba --session luz script assets-src/planet.js --root .
-bun run models:pack            # writes public/models/planet.glb
+bun run models:pack            # writes src/assets/planet.glb
 ba --session luz session.shutdown
 ```
 

@@ -140,13 +140,13 @@ test('go inside every building and out again', async ({ page, isMobile }, info) 
 
   await goInside(page, 'Casa');
   await shot('1-casa');
-  await page.getByRole('button', { name: 'Préstamos P15' }).click();
-  await expect(page.getByRole('region', { name: /App Préstamos P15/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Cómo trabajo' }).click();
+  await expect(page.getByRole('region', { name: /Cómo trabajo/ })).toBeFocused();
   await page.waitForTimeout(3000);
   await shot('1-casa-stop');
   await page.keyboard.press('Escape'); // Closes the panel, not the visit.
   await expect(page.locator('.stage')).toHaveAttribute('data-room', 'casa');
-  await expect(page.getByRole('button', { name: 'Ver: Préstamos P15' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Ver: Cómo trabajo' })).toBeFocused();
   await page.getByRole('button', { name: 'Salir' }).click();
   await expect(page.getByRole('button', { name: 'Entrar: Casa' })).toBeVisible();
   await page.waitForTimeout(800);
@@ -233,4 +233,23 @@ test('touching a building goes there and inside, unless the walk is given up', a
   await touchPlace();
   await expect(stage).toHaveAttribute('data-room', place.toLowerCase());
   expect(problems).toEqual([]);
+});
+
+test('the planet starts downloading with the page, once, without waiting for the JavaScript', async ({ page, isMobile }) => {
+  await open(page, isMobile);
+  const models = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ name }) => name.includes('.glb')).map((entry) => (entry as PerformanceResourceTiming).initiatorType));
+  expect(models).toEqual(['link']);
+});
+
+test('search engines and shared links get what they need', async ({ page, request }) => {
+  await page.goto('/#texto');
+  const meta = (name: string) => page.locator(`meta[name="${name}"], meta[property="${name}"]`);
+  await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(0);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://leoglez.com/');
+  const person = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!).mainEntity;
+  expect(person.name).toBe('Leonardo González');
+  // The files that the page and robots.txt name are there.
+  const picture = await meta('og:image').getAttribute('content');
+  const icon = await page.locator('link[rel=icon]').getAttribute('href');
+  for (const path of [new URL(picture!).pathname, icon!, '/robots.txt', '/sitemap.xml']) expect((await request.get(path)).status(), path).toBe(200);
 });

@@ -8,9 +8,13 @@ import { EXIT, keepInside, metresOnFloor, nearestSpot, ROOM_RADIUS, roomOf } fro
 
 const rooms = CONTENT.filter((place) => place.stops.length).map((place) => roomOf(place.id)!);
 
-test('every building has a room and the mailbox does not', () => {
-  expect(rooms.map((room) => room.id)).toEqual(['casa', 'banco', 'gym', 'nubi', 'pulse']);
+test('every building has a room and outdoor spots do not', () => {
+  expect(rooms.map((room) => room.id)).toEqual(['casa', 'banco', 'gym', 'nubi', 'pulse', 'puesto']);
+  expect(roomOf('senal')).toBeNull();
   expect(roomOf('buzon')).toBeNull();
+  expect(roomOf('casa')!.stops.map((stop) => stop.id)).not.toContain('prestamos');
+  expect(roomOf('casa')!.stops.map((stop) => stop.id)).not.toContain('kingdoms');
+  expect(roomOf('puesto')!.stops.map((stop) => stop.id)).toEqual(['prestamos', 'kingdoms']);
 });
 
 test('the tour can be walked from the door, stop by stop, and back out', () => {

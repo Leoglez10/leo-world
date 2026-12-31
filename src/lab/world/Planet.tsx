@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
+import { BoxGeometry, CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../core/game';
 import { groundGeometry, standing, tangentAt } from '../core/ground';
 import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
 import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
-import { BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SHADOWS, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
+import { BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SHADOWS, SIGN_MATRIX, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
 
 type Props = { game: Game; calm: boolean; high: boolean; awake: boolean; visited: ReadonlySet<string> };
 
@@ -37,6 +38,23 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
   const clouds = useMemo(() => CLOUDS.map((cloud) => ({ ...cloud, matrix: standing(new Matrix4(), cloud.up, tangentAt(cloud.up, cloud.spin), 1.7) })), []);
   const threadShape = useMemo(() => new CylinderGeometry(0.02, 0.02, 60, 5, 1, true).translate(0, 30, 0), []);
   const disc = useMemo(() => new CircleGeometry(1, 20).rotateX(-Math.PI / 2), []);
+  const sign = useMemo(() => {
+    const part = (w: number, h: number, d: number) => {
+      const shape = new BoxGeometry(w, h, d);
+      const hull = new BoxGeometry(w, h, d);
+      hull.deleteAttribute('uv');
+      hull.deleteAttribute('normal');
+      const line = mergeVertices(hull);
+      line.computeVertexNormals();
+      return { shape, line };
+    };
+    return {
+      post: part(0.09, 0.92, 0.09),
+      board: part(0.07, 0.24, 0.56),
+      tip: part(0.07, 0.14, 0.14),
+      cap: part(0.13, 0.06, 0.13),
+    };
+  }, []);
   const floating = useRef<(Group | null)[]>([]);
   const bucket = useRef<Group>(null!);
   const thread = useRef<Mesh>(null!);
@@ -145,6 +163,25 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
       <group matrix={STALL_MATRIX} matrixAutoUpdate={false}>
         <Part geometry={model('StallWood')} material={materials.counter} line={materials.brown} />
         <Part geometry={model('StallCloth')} material={materials.cloth} line={materials.brown} />
+      </group>
+      {/* Street signpost pointing along -Z toward Casa. */}
+      <group matrix={SIGN_MATRIX} matrixAutoUpdate={false}>
+        <group position={[0, 0.46, 0]}>
+          <mesh geometry={sign.post.shape} material={materials.wood} />
+          <mesh geometry={sign.post.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.94, 0]}>
+          <mesh geometry={sign.cap.shape} material={materials.gold} />
+          <mesh geometry={sign.cap.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.72, -0.1]}>
+          <mesh geometry={sign.board.shape} material={materials.wall} />
+          <mesh geometry={sign.board.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.72, -0.42]}>
+          <mesh geometry={sign.tip.shape} material={materials.gold} />
+          <mesh geometry={sign.tip.line} material={materials.brown} />
+        </group>
       </group>
 
       <group matrix={STATION_MATRIX} matrixAutoUpdate={false}>

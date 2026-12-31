@@ -2,7 +2,7 @@
  * What each place of the planet is about. Facts and screenshots come from the public repositories of github.com/Leoglez10;
  * the data in the screenshots is sample data.
  */
-export type PlaceId = 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'buzon';
+export type PlaceId = 'senal' | 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'puesto' | 'buzon';
 export type Link = { label: string; href: string };
 export type Picture = { src: string; width: number; height: number; alt: string };
 /** Furniture that stands in a stop without a picture. */
@@ -35,6 +35,14 @@ const picture = (name: string, alt: string, width = 1200, height = 750): Picture
 
 export const CONTENT: PlaceContent[] = [
   {
+    id: 'senal',
+    place: 'Señal',
+    title: 'Quién soy',
+    lead: 'Soy Leonardo González, desarrollador full-stack y estudiante de Ingeniería en Computación en el CUCEI, Universidad de Guadalajara.',
+    links: [],
+    stops: [],
+  },
+  {
     id: 'casa',
     place: 'Casa',
     title: 'Sobre mí',
@@ -49,18 +57,12 @@ export const CONTENT: PlaceContent[] = [
         ],
       },
       {
-        id: 'prestamos', name: 'Préstamos P15', title: 'App Préstamos P15',
-        show: picture('prestamos-p15', 'Inicio de la app: «¿Qué necesitas hacer?», con las opciones Soy Profesor y Préstamo Rápido', 900, 562),
-        text: ['Control de inventario y préstamos de equipo audiovisual para la Preparatoria 15 de la UdeG. La usan más de 100 profesores.', 'Es una app de escritorio para Windows que funciona sin internet y genera sus reportes en PDF.'],
-        facts: [['Hecha con', 'Tauri, React, TypeScript y SQLite']],
-        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/app-prestamos-p15' }],
-      },
-      {
-        id: 'kingdoms', name: 'Code Kingdoms', title: 'Code Kingdoms',
-        show: picture('code-kingdoms', 'Mapa del juego en pixel art, con castillos unidos por un camino', 900, 562),
-        text: ['Un juego en pixel art para aprender a programar. Cada castillo es un tema y se avanza resolviendo retos cortos.', 'El reino de Java tiene 3 mundos y 30 niveles. Sigue en desarrollo, y ya se puede jugar.'],
-        facts: [['Hecho con', 'React y Vite']],
-        links: [{ label: 'Jugar', href: 'https://leoglez10.github.io/code-kingdoms/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/code-kingdoms' }],
+        id: 'como-trabajo', name: 'Cómo trabajo', title: 'Cómo trabajo', show: 'board',
+        text: [
+          'Empiezo por entender el problema real antes de elegir herramientas: desde apps de escritorio con Rust, Tauri, React o Svelte hasta sitios rápidos con Astro.',
+          'Prefiero medir antes de prometer y cuidar que lo que construyo funcione bien incluso sin conexión.',
+        ],
+        facts: [['Stack habitual', 'TypeScript, React, Svelte, Rust, Tauri, SQLite y Astro']],
       },
       {
         id: 'busco', name: 'Qué busco', title: 'Qué busco', show: 'desk',
@@ -176,6 +178,29 @@ export const CONTENT: PlaceContent[] = [
         id: 'pulse-hecha', name: 'En qué va', title: 'En qué va', show: 'desk',
         text: ['Todavía no hay nada que instalar: hay un worker probado, mediciones y un diseño propuesto.', 'El siguiente paso es probarlo con una ventana real.'],
         facts: [['Hecho con', 'Blood, Python para medir y Astro para el sitio']],
+      },
+    ],
+  },
+  {
+    id: 'puesto',
+    place: 'Puesto',
+    title: 'Más proyectos',
+    lead: 'Otros proyectos construidos para resolver necesidades reales y para aprender programando.',
+    links: [],
+    stops: [
+      {
+        id: 'prestamos', name: 'Préstamos P15', title: 'App Préstamos P15',
+        show: picture('prestamos-p15', 'Inicio de la app: «¿Qué necesitas hacer?», con las opciones Soy Profesor y Préstamo Rápido', 900, 562),
+        text: ['Control de inventario y préstamos de equipo audiovisual para la Preparatoria 15 de la UdeG. La usan más de 100 profesores.', 'Es una app de escritorio para Windows que funciona sin internet y genera sus reportes en PDF.'],
+        facts: [['Hecha con', 'Tauri, React, TypeScript y SQLite']],
+        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/app-prestamos-p15' }],
+      },
+      {
+        id: 'kingdoms', name: 'Code Kingdoms', title: 'Code Kingdoms',
+        show: picture('code-kingdoms', 'Mapa del juego en pixel art, con castillos unidos por un camino', 900, 562),
+        text: ['Un juego en pixel art para aprender a programar. Cada castillo es un tema y se avanza resolviendo retos cortos.', 'El reino de Java tiene 3 mundos y 30 niveles. Sigue en desarrollo, y ya se puede jugar.'],
+        facts: [['Hecho con', 'React y Vite']],
+        links: [{ label: 'Jugar', href: 'https://leoglez10.github.io/code-kingdoms/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/code-kingdoms' }],
       },
     ],
   },
