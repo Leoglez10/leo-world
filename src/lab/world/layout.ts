@@ -118,7 +118,7 @@ export const PLACES: Place[] = [
   place('nubi', STATION, 1.2, 1.1),
   place('pulse', LAB, 0.7, 0.95),
   place('puesto', STALL, 0.65, 0.75),
-  place('senal', SIGN, 0.65, 0.55),
+  place('senal', SIGN, 0.95, 0.72),
   place('buzon', MAILBOX, 0.55, 0.5),
 ];
 

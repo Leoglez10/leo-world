@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BoxGeometry, CircleGeometry, CylinderGeometry, MathUtils, Matrix4, type Group, type Mesh } from 'three';
+import { BoxGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, MathUtils, Matrix4, Shape, type BufferGeometry, type Group, type Mesh } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../core/game';
 import { groundGeometry, standing, tangentAt } from '../core/ground';
@@ -39,20 +39,33 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
   const threadShape = useMemo(() => new CylinderGeometry(0.02, 0.02, 60, 5, 1, true).translate(0, 30, 0), []);
   const disc = useMemo(() => new CircleGeometry(1, 20).rotateX(-Math.PI / 2), []);
   const sign = useMemo(() => {
-    const part = (w: number, h: number, d: number) => {
-      const shape = new BoxGeometry(w, h, d);
-      const hull = new BoxGeometry(w, h, d);
+    const outlined = (shape: BufferGeometry) => {
+      const hull = shape.clone();
       hull.deleteAttribute('uv');
       hull.deleteAttribute('normal');
       const line = mergeVertices(hull);
       line.computeVertexNormals();
       return { shape, line };
     };
+    const arrow = (tail: number, neck: number, tip: number, body: number, head: number, depth: number) => {
+      const contour = new Shape();
+      contour.moveTo(tail, -body);
+      contour.lineTo(neck, -body);
+      contour.lineTo(neck, -head);
+      contour.lineTo(tip, 0);
+      contour.lineTo(neck, head);
+      contour.lineTo(neck, body);
+      contour.lineTo(tail, body);
+      contour.closePath();
+      // Extrudes along +Z, then rotateY(+PI/2) maps +X (tip) to -Z (towards Casa).
+      return new ExtrudeGeometry(contour, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2);
+    };
     return {
-      post: part(0.09, 0.92, 0.09),
-      board: part(0.07, 0.24, 0.56),
-      tip: part(0.07, 0.14, 0.14),
-      cap: part(0.13, 0.06, 0.13),
+      base: outlined(new BoxGeometry(0.24, 0.1, 0.24)),
+      post: outlined(new BoxGeometry(0.13, 1.38, 0.13)),
+      cap: outlined(new BoxGeometry(0.19, 0.08, 0.19)),
+      board: outlined(arrow(-0.34, 0.34, 0.84, 0.21, 0.32, 0.1)),
+      chevron: arrow(-0.22, 0.26, 0.62, 0.075, 0.175, 0.124),
     };
   }, []);
   const floating = useRef<(Group | null)[]>([]);
@@ -166,21 +179,22 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
       </group>
       {/* Street signpost pointing along -Z toward Casa. */}
       <group matrix={SIGN_MATRIX} matrixAutoUpdate={false}>
-        <group position={[0, 0.46, 0]}>
+        <group position={[0, 0.05, 0]}>
+          <mesh geometry={sign.base.shape} material={materials.stone} />
+          <mesh geometry={sign.base.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.69, 0]}>
           <mesh geometry={sign.post.shape} material={materials.wood} />
           <mesh geometry={sign.post.line} material={materials.brown} />
         </group>
-        <group position={[0, 0.94, 0]}>
+        <group position={[0, 1.4, 0]}>
           <mesh geometry={sign.cap.shape} material={materials.gold} />
           <mesh geometry={sign.cap.line} material={materials.brown} />
         </group>
-        <group position={[0, 0.72, -0.1]}>
+        <group position={[0, 1.0, 0]}>
           <mesh geometry={sign.board.shape} material={materials.wall} />
           <mesh geometry={sign.board.line} material={materials.brown} />
-        </group>
-        <group position={[0, 0.72, -0.42]}>
-          <mesh geometry={sign.tip.shape} material={materials.gold} />
-          <mesh geometry={sign.tip.line} material={materials.brown} />
+          <mesh geometry={sign.chevron} material={materials.bucket} />
         </group>
       </group>
 

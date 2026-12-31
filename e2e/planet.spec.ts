@@ -36,6 +36,7 @@ test('walk to the cloud, tour Nubi from the inside and come out to daylight', as
     await page.keyboard.down('ArrowUp');
     await page.waitForTimeout(900);
     await page.keyboard.up('ArrowUp');
+    await page.keyboard.press('Escape'); // The street sign may have opened its panel on the way.
   }
   await planet(page).getByRole('button', { name: 'Nubi' }).click();
   await expect(page.locator('.stage')).toHaveAttribute('data-room', 'nubi', { timeout: 20_000 });
@@ -210,6 +211,7 @@ test('touching a building goes there and inside, unless the walk is given up', a
   await touch(width * 0.4, height * 0.6);
   await page.waitForTimeout(5000);
   await expect(stage).not.toHaveAttribute('data-room');
+  await page.keyboard.press('Escape'); // The street sign may have opened its panel on the way.
 
   await touchPlace();
   await expect(stage).toHaveAttribute('data-room', place.toLowerCase(), { timeout: 20_000 });
