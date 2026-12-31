@@ -12,7 +12,7 @@ const casa = contentOf('casa');
 const quien = casa.stops.find((stop) => stop.id === 'quien')!;
 const comoTrabajo = casa.stops.find((stop) => stop.id === 'como-trabajo')!;
 const busco = casa.stops.find((stop) => stop.id === 'busco')!;
-const featured = (['banco', 'nubi', 'gym', 'pulse', 'escuela', 'arcade'] as const).map((id) => contentOf(id));
+const featured = (['nexplea', 'palacio', 'escuela', 'banco', 'nubi', 'arcade'] as const).map((id) => contentOf(id));
 const contacto = contentOf('buzon');
 const indexItems = [
   ...featured.map(({ id, title }) => ({ id, label: title })),
@@ -109,9 +109,9 @@ const about = {
         <section class="work-band" aria-labelledby="proyectos">
           <h2 id="proyectos" class="band-title">Proyectos</h2>
 
-          {featured.map((place, index) => {
+          {featured.map((place) => {
             const [first, ...rest] = place.stops;
-            const layout = index === 1 ? 'split' : place.id === 'gym' ? 'mobile' : 'editorial';
+            const layout = place.id === 'nubi' ? 'split' : 'editorial';
             return (
               <article class="project" data-layout={layout} aria-labelledby={place.id}>
                 <header class="project-head">

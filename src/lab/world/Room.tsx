@@ -6,7 +6,7 @@ import type { Picture, PlaceId, Prop } from '../../content/places';
 import { seeded } from '../core/ground';
 import { Part } from '../core/Instances';
 import { useModels } from '../core/models';
-import { bricks, cloudMaterial, floorboards, glow, matte, outline, photo, world } from '../core/shading';
+import { cloudMaterial, floorboards, glow, matte, outline, photo, world } from '../core/shading';
 import { ROOM_RADIUS, type Room as Plan } from './rooms';
 import { languageLogoMaterial, type LanguageLogo } from './pixelLogos';
 
@@ -15,11 +15,11 @@ type Look = { floor: [string, string, number, number]; wall: string; trim: strin
 /** Floor: two colours and the size of each board or tile. */
 const LOOKS: Record<Exclude<PlaceId, 'buzon' | 'senal'>, Look> = {
   casa: { floor: ['#b9834f', '#a87343', 0.32, 40], wall: '#ead9b5', trim: '#8a5a3c', rug: '#c2574a', beyond: '#2a2035' },
-  banco: { floor: ['#e8e1d2', '#b9c4d6', 0.7, 0.7], wall: '#cfd9e6', trim: '#f2bd4a', rug: '#345f9c', beyond: '#1a2440' },
-  gym: { floor: ['#474b59', '#3d414e', 0.9, 0.9], wall: '#c9705a', trim: '#4b5468', rug: '#2f3340', beyond: '#241d27' },
-  nubi: { floor: ['#ffffff', '#e6f1fb', 1.1, 1.1], wall: '#ffffff', trim: '#ff9a55', rug: '#bfdcf3', beyond: '#8fc4e8' },
-  pulse: { floor: ['#d3dbe4', '#c2ccd8', 0.6, 0.6], wall: '#e4eaf0', trim: '#4b5468', rug: '#79b8d1', beyond: '#16283a' },
+  nexplea: { floor: ['#d6dde6', '#c6d0dc', 0.65, 0.65], wall: '#e8eef4', trim: '#3a527a', rug: '#3b7dd8', beyond: '#152236' },
+  palacio: { floor: ['#e9e1d0', '#d8cdb8', 0.75, 0.75], wall: '#f0e8d8', trim: '#d8a43a', rug: '#9e3b3b', beyond: '#241c2c' },
   escuela: { floor: ['#d9c7a8', '#cbb796', 0.55, 0.55], wall: '#efe6d2', trim: '#a8533f', rug: '#3c6e5c', beyond: '#222838' },
+  banco: { floor: ['#e8e1d2', '#b9c4d6', 0.7, 0.7], wall: '#cfd9e6', trim: '#f2bd4a', rug: '#345f9c', beyond: '#1a2440' },
+  nubi: { floor: ['#ffffff', '#e6f1fb', 1.1, 1.1], wall: '#ffffff', trim: '#ff9a55', rug: '#bfdcf3', beyond: '#8fc4e8' },
   arcade: { floor: ['#282c4a', '#202440', 0.7, 0.7], wall: '#31375c', trim: '#f2bd4a', rug: '#4f7fbd', beyond: '#14172b' },
 };
 
@@ -112,20 +112,7 @@ function Board() {
   );
 }
 
-/** One step for every rank, from Recluta to Dios. */
-function Ranks() {
-  return (
-    <>
-      {Array.from({ length: 8 }, (_, i) => {
-        const tall = 0.18 + i * 0.2;
-        return <Block key={i} size={[0.2, tall, 0.34]} at={[-0.77 + i * 0.22, tall / 2, 0.3]} color={i === 7 ? '#f2bd4a' : i % 2 ? '#7f8aa0' : '#5d6880'} />;
-      })}
-      <Block shine size={[0.14, 0.14, 0.14]} at={[0.77, 1.76, 0.3]} color="#ffd873" tilt={Math.PI / 4} />
-    </>
-  );
-}
-
-const PROPS: Record<Prop, () => React.JSX.Element> = { desk: Desk, shelf: Shelf, board: Board, ranks: Ranks };
+const PROPS: Record<Prop, () => React.JSX.Element> = { desk: Desk, shelf: Shelf, board: Board };
 
 function Photo({ src, width, height }: { src: string; width: number; height: number }) {
   // Not useLoader: a picture that fails to load would throw and take the whole world with it.
@@ -195,14 +182,21 @@ function Decor({ id, half, back, calm }: { id: PlaceId; half: number; back: numb
       </group>
     </>
   );
-  if (id === 'gym') return (
+  if (id === 'palacio') return (
     <>
-      <group position={[-side, 0.62, -0.7]} rotation={[0, Math.PI / 2, 0]}>
-        {part(model('BarbellBar'), '#7f8aa0')}{part(model('BarbellPlates'), '#d8503f')}
-      </group>
-      {[-1.05, -0.35].map((z) => <Block key={z} size={[0.3, 0.6, 0.1]} at={[-side, 0.3, z]} color="#4b5468" />)}
-      <Block size={[0.5, 0.12, 1.4]} at={[side, 0.46, -0.7]} color="#d8503f" />
-      {[-1.2, -0.2].map((z) => <Block key={z} size={[0.4, 0.4, 0.1]} at={[side, 0.2, z]} color="#4b5468" />)}
+      {[-side, side].map((x) => [back + 0.5, 0.4].map((z) => (
+        <group key={`${x} ${z}`} position={[x, 0, z]}>
+          <Block size={[0.56, 0.16, 0.56]} at={[0, 0.08, 0]} color="#ece6d8" />
+          <Block size={[0.36, 2.3, 0.36]} at={[0, 1.3, 0]} color="#ece6d8" />
+          <Block size={[0.56, 0.16, 0.56]} at={[0, 2.5, 0]} color="#d8a43a" />
+        </group>
+      )))}
+      {[-side, side].map((x) => (
+        <group key={x} position={[x, 0, -0.8]}>
+          <Block size={[0.42, 0.55, 0.42]} at={[0, 0.275, 0]} color="#9e3b3b" />
+          <group scale={0.72} position={[0, 0.72, 0]}>{part(model('Bush'), '#5da845')}</group>
+        </group>
+      ))}
     </>
   );
   if (id === 'nubi') return (
@@ -289,7 +283,6 @@ export default function Room({ plan, calm }: { plan: Plan; calm: boolean }) {
   const { id, half, back, front, stops } = plan;
   const look = LOOKS[id as keyof typeof LOOKS];
   const floor = useMemo(() => floorboards(...look.floor), [look]);
-  const brick = useMemo(() => (id === 'gym' ? bricks() : null), [id]);
   const depth = front + 0.4 - back;
   const middle = (front + 0.4 + back) / 2;
 
@@ -305,10 +298,10 @@ export default function Room({ plan, calm }: { plan: Plan; calm: boolean }) {
       <Block size={[1.1, 0.03, 0.5]} at={[0, 0.02, front - 0.05]} color={look.trim} />
       {id !== 'nubi' && (
         <>
-          <mesh material={brick ?? paint(look.wall)} position={[0, 1.4, back - 0.1]}><boxGeometry args={[half * 2 + 0.4, 2.8, 0.2]} /></mesh>
+          <mesh material={paint(look.wall)} position={[0, 1.4, back - 0.1]}><boxGeometry args={[half * 2 + 0.4, 2.8, 0.2]} /></mesh>
           {[-1, 1].map((x) => (
             <group key={x}>
-              <mesh material={brick ?? paint(look.wall)} position={[x * (half + 0.1), 1.4, middle - 0.7]}><boxGeometry args={[0.2, 2.8, depth - 1.4]} /></mesh>
+              <mesh material={paint(look.wall)} position={[x * (half + 0.1), 1.4, middle - 0.7]}><boxGeometry args={[0.2, 2.8, depth - 1.4]} /></mesh>
               <Block size={[0.3, 0.12, Number((depth - 1.3).toFixed(2))]} at={[x * (half + 0.1), 2.84, middle - 0.7]} color={look.trim} />
             </group>
           ))}

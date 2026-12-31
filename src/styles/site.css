@@ -138,13 +138,9 @@ dd { flex: 1; min-width: 12rem; }
 .project-lead-stop .stop-copy h4 { margin-top: 0; }
 .project-stops { display: grid; gap: clamp(1.75rem, 3vw, 2.75rem); grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
 
-/* Change distance on project two (Nubi): split media and text horizontally. */
+/* Change distance on Nubi: split media and text horizontally. */
 .project[data-layout='split'] .project-lead-stop {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 3vw, 2.75rem);
-}
-/* Mobile-first project (Sistema de Disciplina): pair the tall phone frame alongside its narrative. */
-.project[data-layout='mobile'] .project-lead-stop {
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 3vw, 3rem);
 }
 .project img[data-tall] { width: min(17rem, 100%); }
 
@@ -178,8 +174,7 @@ dd { flex: 1; min-width: 12rem; }
 
 @media (max-width: 52rem) {
   .about-band,
-  .project[data-layout='split'] .project-lead-stop,
-  .project[data-layout='mobile'] .project-lead-stop { grid-template-columns: minmax(0, 1fr); }
+  .project[data-layout='split'] .project-lead-stop { grid-template-columns: minmax(0, 1fr); }
 }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

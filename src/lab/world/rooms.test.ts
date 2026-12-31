@@ -9,11 +9,13 @@ import { EXIT, keepInside, metresOnFloor, nearestSpot, ROOM_RADIUS, roomOf } fro
 const rooms = CONTENT.filter((place) => place.stops.length).map((place) => roomOf(place.id)!);
 
 test('every building has a room and outdoor spots do not', () => {
-  expect(rooms.map((room) => room.id)).toEqual(['casa', 'banco', 'gym', 'nubi', 'pulse', 'escuela', 'arcade']);
+  expect(rooms.map((room) => room.id)).toEqual(['casa', 'nexplea', 'palacio', 'escuela', 'banco', 'nubi', 'arcade']);
   expect(roomOf('senal')).toBeNull();
   expect(roomOf('buzon')).toBeNull();
   expect(roomOf('casa')!.stops.map((stop) => stop.id)).not.toContain('prestamos');
   expect(roomOf('casa')!.stops.map((stop) => stop.id)).not.toContain('kingdoms');
+  expect(roomOf('nexplea')!.stops.map((stop) => stop.id)).toEqual(['reportes', 'nexplea-web', 'crm']);
+  expect(roomOf('palacio')!.stops.map((stop) => stop.id)).toEqual(['gonzalo', 'guanajuato']);
   expect(roomOf('escuela')!.stops.map((stop) => stop.id)).toEqual(['prestamos', 'tae-foto']);
   expect(roomOf('arcade')!.stops.map((stop) => stop.id)).toEqual(['kingdoms', 'kingdoms-hecho']);
 });

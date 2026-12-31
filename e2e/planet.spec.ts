@@ -96,9 +96,17 @@ test('with reduced motion: walk to the far side, then read the page instead', as
   await expect(stick).not.toHaveAttribute('data-on');
   await page.getByRole('link', { name: 'Leer sin jugar' }).click();
   await expect(page.getByRole('heading', { name: 'Sobre mí', exact: true })).toBeInViewport();
-  for (const project of ['Finanzas', 'Sistema de Disciplina', 'Nubi', 'Pulse', 'App Préstamos P15', 'Code Kingdoms']) {
+  for (const heading of ['Nexplea', 'Sitios públicos', 'Preparatoria 15 · Servicio social', 'Finanzas', 'Nubi', 'Code Kingdoms']) {
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  }
+  for (const project of ['Finanzas', 'Nubi', 'App Préstamos P15', 'Code Kingdoms']) {
     await expect(page.getByRole('link', { name: `Ver el código de ${project}`, exact: true })).toBeVisible();
   }
+  for (const site of ['Visitar nexplea.com', 'Visitar gonzaloalvarez.mx', 'Visitar guanajuatonosune.org']) {
+    await expect(page.getByRole('link', { name: site, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'Sistema de Disciplina' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pulse' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Que ningún pago tome por sorpresa' })).toBeVisible();
   await page.screenshot({ fullPage: true, path: info.outputPath('text.png') });
   expect(problems).toEqual([]);
@@ -172,7 +180,7 @@ test('go inside every building and out again', async ({ page, isMobile }, info) 
   await expect(page.getByRole('button', { name: 'Entrar: Banco' })).toBeVisible();
   await expect(page.locator('.curtain')).not.toHaveAttribute('data-on');
 
-  for (const [i, place, stops] of [[3, 'Gym', 4], [4, 'Laboratorio', 3]] as const) {
+  for (const [i, place, stops] of [[3, 'Palacio', 2], [4, 'Oficina Nexplea', 3]] as const) {
     await goInside(page, place);
     await shot(`${i}-${place}`);
     await page.getByRole('button', { name: 'Empezar el recorrido' }).click();

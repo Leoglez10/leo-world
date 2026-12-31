@@ -1,12 +1,12 @@
 /**
- * What each place of the planet is about. Facts and screenshots come from the public repositories of github.com/Leoglez10;
- * the data in the screenshots is sample data.
+ * What each place of the planet is about. Facts and screenshots come from live projects and the public repositories of
+ * github.com/Leoglez10; the data in the screenshots is sample data.
  */
-export type PlaceId = 'senal' | 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'escuela' | 'arcade' | 'buzon';
+export type PlaceId = 'senal' | 'casa' | 'nexplea' | 'palacio' | 'escuela' | 'banco' | 'nubi' | 'arcade' | 'buzon';
 export type Link = { label: string; href: string };
 export type Picture = { src: string; width: number; height: number; alt: string };
 /** Furniture that stands in a stop without a picture. */
-export type Prop = 'desk' | 'shelf' | 'board' | 'ranks';
+export type Prop = 'desk' | 'shelf' | 'board';
 
 /** One step of the tour inside a building. */
 export type Stop = {
@@ -52,23 +52,122 @@ export const CONTENT: PlaceContent[] = [
       {
         id: 'quien', name: 'Quién soy', title: 'Quién soy', show: 'shelf',
         text: [
-          'Estudio Ingeniería en Computación y hago aplicaciones web, móviles y de escritorio que resuelven problemas concretos. Cuando tiene sentido, los datos se quedan en la computadora de quien las usa.',
-          'También me interesan la inteligencia artificial aplicada y las herramientas para desarrolladores.',
+          'Estudio Ingeniería en Computación y convierto procesos lentos o manuales en software simple y rápido, del frontend al backend.',
+          'Orquesto flujos completos de desarrollo con agentes de IA (subagentes, MCP, skills y pruebas) y, cuando tiene sentido, los datos se quedan en la computadora de quien usa la app.',
         ],
       },
       {
         id: 'como-trabajo', name: 'Cómo trabajo', title: 'Cómo trabajo', show: 'board',
         text: [
-          'Empiezo por entender el problema real antes de elegir herramientas: desde apps de escritorio con Rust, Tauri, React o Svelte hasta sitios rápidos con Astro.',
+          'Empiezo por entender el problema real antes de elegir herramientas: desde apps de escritorio con Rust, Tauri, React o Svelte hasta sitios rápidos con Astro o backends con Node.js y PostgreSQL.',
           'Prefiero medir antes de prometer y cuidar que lo que construyo funcione bien incluso sin conexión.',
         ],
-        facts: [['Stack habitual', 'TypeScript, React, Svelte, Rust, Tauri, SQLite y Astro']],
+        facts: [
+          ['Desarrollo', 'TypeScript, JavaScript, Rust, Python, React, Next.js, Astro, Svelte, Node.js y Tauri'],
+          ['Datos e infra', 'PostgreSQL, SQLite, Supabase, Firebase, Docker, Playwright y CI/CD'],
+          ['Orquestación de IA', 'Claude Code, subagentes, MCP, skills y hooks'],
+        ],
       },
       {
         id: 'busco', name: 'Qué busco', title: 'Qué busco', show: 'desk',
         text: ['Prácticas profesionales o un puesto junior de desarrollo.'],
-        facts: [['Dónde', 'Guadalajara, México. Abierto a trabajo remoto']],
+        facts: [
+          ['Dónde', 'Guadalajara, México. Abierto a trabajo remoto'],
+          ['Idiomas', 'Español nativo · Inglés intermedio'],
+          ['Certificaciones', 'Bases de Datos con Oracle (40 h) · Intro to Cybersecurity (Cisco)'],
+        ],
         links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/leonardo-glez-dev/' }, { label: 'Todos mis proyectos', href: 'https://github.com/Leoglez10?tab=repositories' }],
+      },
+    ],
+  },
+  {
+    id: 'nexplea',
+    place: 'Oficina Nexplea',
+    title: 'Nexplea',
+    lead: 'Desarrollo full-stack independiente en Nexplea S.A. de C.V. (feb 2026 – presente): generador de reportes con IA, rediseño web y prototipo de CRM.',
+    links: [{ label: 'Visitar nexplea.com', href: 'https://nexplea.com' }],
+    stops: [
+      {
+        id: 'reportes', name: 'Reportes IA', title: 'Generador de reportes socioeconómicos', show: 'board',
+        text: [
+          'Redujo en más del 80% el tiempo de elaboración por cliente, usado para atender entre 10 y 30 clientes por semana.',
+          'Combina extracción de datos por IA, dictado por voz y generación automática de reportes en PDF.',
+        ],
+        facts: [['Impacto', '80% menos tiempo · 10 a 30 clientes por semana'], ['Hecho con', 'React, Node.js, Firebase y Docker']],
+      },
+      {
+        id: 'nexplea-web', name: 'nexplea.com', title: 'Rediseño de nexplea.com',
+        show: picture('nexplea-web', 'Portada de nexplea.com: «El talento que necesitas, en tiempo récord» sobre fondo azul marino'),
+        text: [
+          'Rediseño completo y migración de WordPress a Astro del sitio público de la empresa.',
+          'Pensado para simplificar el mantenimiento y mejorar el rendimiento frente a la versión anterior.',
+        ],
+        facts: [['Migración', 'De WordPress a Astro']],
+      },
+      {
+        id: 'crm', name: 'Prototipo CRM', title: 'Prototipo de CRM de reclutamiento', show: 'desk',
+        text: [
+          'Prototipo para gestionar vacantes, candidatos y entrevistas en un solo flujo.',
+          'Diseñado con tipado estricto y base de datos relacional para centralizar el seguimiento.',
+        ],
+        facts: [['Hecho con', 'Next.js, TypeScript y PostgreSQL']],
+      },
+    ],
+  },
+  {
+    id: 'palacio',
+    place: 'Palacio',
+    title: 'Sitios públicos',
+    lead: 'Sitios web en producción para figuras públicas e iniciativas ciudadanas (abr 2026 – presente), desde el diseño hasta la publicación.',
+    links: [],
+    stops: [
+      {
+        id: 'gonzalo', name: 'Gonzalo Álvarez', title: 'gonzaloalvarez.mx',
+        show: picture('gonzaloalvarez', 'Portada de gonzaloalvarez.mx: diseño de alto contraste en naranja con navegación y botón de accesibilidad'),
+        text: [
+          'Sitio web oficial diseñado y publicado de principio a fin, con animaciones de scroll, SEO y accesibilidad.',
+          'Construido con enfoque en velocidad de carga y claridad en celular y escritorio.',
+        ],
+        facts: [['Hecho con', 'Astro, TypeScript y GSAP'], ['Alcance', 'Diseño, desarrollo, SEO y publicación']],
+        links: [{ label: 'Visitar gonzaloalvarez.mx', href: 'https://gonzaloalvarez.mx' }],
+      },
+      {
+        id: 'guanajuato', name: 'Guanajuato Nos Une', title: 'guanajuatonosune.org',
+        show: picture('guanajuatonosune', 'Portada de guanajuatonosune.org: «Guanajuato Nos Une — Sumamos todas las voces»'),
+        text: [
+          'Sitio desarrollado con Xignis, para Guanajuato Nos Une, con formularios y base de datos de información ciudadana.',
+          'Presentado en conferencias de prensa oficiales y cubierto por prensa local.',
+        ],
+        facts: [['Colaboración', 'Con Xignis, para Guanajuato Nos Une'], ['Incluye', 'Formularios y base de datos ciudadana']],
+        links: [{ label: 'Visitar guanajuatonosune.org', href: 'https://guanajuatonosune.org' }],
+      },
+    ],
+  },
+  {
+    id: 'escuela',
+    place: 'Escuela (Servicio social)',
+    title: 'Preparatoria 15 · Servicio social',
+    lead: 'Dos aplicaciones de escritorio offline hechas durante mi servicio social en la Preparatoria 15 de la UdeG (mar – sep 2026): más de 1,000 equipos, más de 100 profesores y unos 120 alumnos.',
+    links: [],
+    stops: [
+      {
+        id: 'prestamos', name: 'Préstamos P15', title: 'App Préstamos P15',
+        show: picture('prestamos-p15', 'Inicio de la app: «¿Qué necesitas hacer?», con las opciones Soy Profesor y Préstamo Rápido', 900, 562),
+        text: [
+          'Sistema de inventario y préstamo de equipo de cómputo hecho desde cero para la Preparatoria 15 de la UdeG. Lo usan más de 100 profesores para gestionar más de 1,000 equipos.',
+          'Es una app de escritorio para Windows que funciona sin internet y genera sus reportes en PDF.',
+        ],
+        facts: [['Uso', 'Más de 100 profesores · más de 1,000 equipos'], ['Hecha con', 'Tauri, Rust, React, TypeScript y SQLite']],
+        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/app-prestamos-p15' }],
+      },
+      {
+        id: 'tae-foto', name: 'Tae-Foto P15', title: 'Tae-Foto P15', show: 'desk',
+        text: [
+          'App de escritorio offline para gestionar préstamos de equipo fotográfico en la Preparatoria 15, usada por unos 120 alumnos.',
+          'Lleva el inventario y el historial de préstamos en una base de datos local SQLite, sin depender de conexión a internet.',
+        ],
+        facts: [['Uso', 'Unos 120 alumnos'], ['Hecha con', 'Tauri, Rust, SQLite y JavaScript']],
+        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/Tae-Foto-P15' }],
       },
     ],
   },
@@ -76,7 +175,7 @@ export const CONTENT: PlaceContent[] = [
     id: 'banco',
     place: 'Banco',
     title: 'Finanzas',
-    lead: 'Una app de escritorio para saber cuánto dinero queda este mes, sin cuentas en línea ni telemetría.',
+    lead: 'Una app de escritorio con 49 versiones publicadas para saber cuánto dinero queda este mes, sin cuentas en línea ni telemetría.',
     links: [{ label: 'Conocer Finanzas', href: 'https://leoglez10.github.io/finanzas/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/finanzas' }],
     stops: [
       {
@@ -95,37 +194,10 @@ export const CONTENT: PlaceContent[] = [
         text: ['Los pagos se ordenan en vencidos, de esta semana y más adelante, con el saldo que quedaría después de cada uno.', 'También importa estados de cuenta en CSV, Excel o PDF y detecta los movimientos repetidos.'],
       },
       {
-        id: 'finanzas-hecha', name: 'Cómo está hecha', title: 'Cómo está hecha', show: 'desk',
-        text: ['El núcleo está en Rust y la interfaz en Svelte, unidos con Tauri.', 'Incluye un servidor MCP local, para que un asistente de IA pueda leer y registrar movimientos sin que los datos pasen por un servicio de Finanzas.'],
-        facts: [['Hecha con', 'Rust, Tauri y Svelte'], ['Funciona en', 'macOS, Windows y Linux']],
-      },
-    ],
-  },
-  {
-    id: 'gym',
-    place: 'Gym',
-    title: 'Sistema de Disciplina',
-    lead: 'Una app que hace tres preguntas al día: si entrenaste, si hiciste cardio y si comiste limpio. Con eso calcula tu racha, tu récord y tu rango.',
-    links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/habit-tracker-gym' }],
-    stops: [
-      {
-        id: 'preguntas', name: 'La idea', title: 'Tres preguntas al día',
-        show: picture('disciplina-celular', 'La app en el celular: racha actual, rango Recluta y la pregunta «¿Entrenaste hoy?»', 600, 1298),
-        text: ['¿Entrenaste? ¿Hiciste cardio? ¿Comiste limpio? Responder toma segundos, y cada respuesta se guarda al momento.', 'No es una app de rutinas ni cuenta calorías: hace visible cuántos días seguidos has cumplido.'],
-      },
-      {
-        id: 'regla', name: 'La regla', title: 'Cuándo cuenta un día', show: 'board',
-        text: ['Un día suma a la racha si comiste limpio y además entrenaste, hiciste cardio o era tu día de descanso.', 'El descanso planeado no rompe la racha. Un día sin comida limpia, sí.'],
-      },
-      {
-        id: 'rangos', name: 'Los rangos', title: 'De Recluta a Dios', show: 'ranks',
-        text: ['La racha sube de rango sola: Guerrero a los 4 días, Espartano a los 11, y así hasta Dios a los 100.', 'La app avisa cuando la racha está en peligro o cuando falta poco para igualar el récord.'],
-      },
-      {
-        id: 'disciplina-hecha', name: 'Cómo está hecha', title: 'Cómo está hecha',
-        show: picture('disciplina-escritorio', 'La app en la computadora, con el tema oscuro y verde'),
-        text: ['Es una página web que se instala en el celular desde el navegador y funciona sin internet.', 'Toda la app cabe en un solo archivo HTML, y los datos se quedan en el dispositivo.'],
-        facts: [['Hecha con', 'HTML, CSS y JavaScript'], ['Funciona en', 'El navegador del celular o la computadora']],
+        id: 'finanzas-hecha', name: 'Cómo está hecha', title: 'Cómo está hecha',
+        show: picture('finanzas-web', 'Sitio oficial de Finanzas: «App de finanzas personales, sin nube», con descarga para macOS, Windows y Linux'),
+        text: ['El núcleo está en Rust y la interfaz en Svelte, unidos con Tauri, con 49 versiones publicadas.', 'Incluye un servidor MCP local, para que un asistente de IA pueda leer y registrar movimientos sin que los datos pasen por un servicio de Finanzas.'],
+        facts: [['Versiones', '49 versiones publicadas'], ['Hecha con', 'Rust, Tauri y Svelte'], ['Funciona en', 'macOS, Windows y Linux']],
       },
     ],
   },
@@ -152,54 +224,10 @@ export const CONTENT: PlaceContent[] = [
         text: ['La terminal integrada ejecuta comandos reales de AWS contra un emulador local, y los objetivos se marcan al revisar su estado.', 'No genera cobros.'],
       },
       {
-        id: 'nubi-hecha', name: 'Cómo está hecha', title: 'Cómo está hecha', show: 'desk',
+        id: 'nubi-hecha', name: 'Cómo está hecha', title: 'Cómo está hecha',
+        show: picture('nubi-web', 'Sitio oficial de Nubi Lab Cloud: «Aprende AWS en tu equipo» con vista de la app y estado del entorno local'),
         text: ['Al abrir, la app revisa que Docker, la AWS CLI y el emulador estén listos, y ayuda a arreglar lo que falte.', 'El progreso se guarda en la computadora, con un perfil para cada persona.'],
         facts: [['Hecha con', 'Rust, Tauri, React y TypeScript'], ['Funciona en', 'macOS, Windows y Linux']],
-      },
-    ],
-  },
-  {
-    id: 'pulse',
-    place: 'Laboratorio',
-    title: 'Pulse',
-    lead: 'Una investigación: ¿se puede cambiar el backend de una app de escritorio sin perder lo que tenías escrito en la ventana?',
-    links: [{ label: 'Leer la investigación', href: 'https://leoglez10.github.io/pulse/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/pulse' }],
-    stops: [
-      {
-        id: 'pregunta', name: 'La pregunta', title: 'La pregunta', show: 'board',
-        text: ['Al programar una app de escritorio, cambiar el backend suele obligar a reiniciarla, y se pierde el formulario a medio llenar.', 'Pulse estudia otra forma: dejar la ventana abierta y reemplazar solo el backend. Si la nueva versión falla, la anterior debería seguir respondiendo.'],
-      },
-      {
-        id: 'mediciones', name: 'Las mediciones', title: 'Medir antes de prometer',
-        show: picture('pulse-mediciones', 'Gráfica de tiempos de compilación de Blood 0.0.22 en cuatro escenarios', 1200, 806),
-        text: ['Un worker ya compilado tardó 72.1 ms de mediana en estar listo, en un M1 Pro y bajo carga.', 'En 30 reemplazos no se perdió ni se repitió ninguna petición. Los datos completos son públicos.'],
-      },
-      {
-        id: 'pulse-hecha', name: 'En qué va', title: 'En qué va', show: 'desk',
-        text: ['Todavía no hay nada que instalar: hay un worker probado, mediciones y un diseño propuesto.', 'El siguiente paso es probarlo con una ventana real.'],
-        facts: [['Hecho con', 'Blood, Python para medir y Astro para el sitio']],
-      },
-    ],
-  },
-  {
-    id: 'escuela',
-    place: 'Escuela (Servicio social)',
-    title: 'Preparatoria 15 · Servicio social',
-    lead: 'Dos aplicaciones de escritorio offline hechas durante mi servicio social en la Preparatoria 15 de la Universidad de Guadalajara.',
-    links: [],
-    stops: [
-      {
-        id: 'prestamos', name: 'Préstamos P15', title: 'App Préstamos P15',
-        show: picture('prestamos-p15', 'Inicio de la app: «¿Qué necesitas hacer?», con las opciones Soy Profesor y Préstamo Rápido', 900, 562),
-        text: ['Control de inventario y préstamos de equipo audiovisual para la Preparatoria 15 de la UdeG. La usan más de 100 profesores.', 'Es una app de escritorio para Windows que funciona sin internet y genera sus reportes en PDF.'],
-        facts: [['Hecha con', 'Tauri, Rust, React, TypeScript y SQLite']],
-        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/app-prestamos-p15' }],
-      },
-      {
-        id: 'tae-foto', name: 'Tae-Foto P15', title: 'Tae-Foto P15', show: 'desk',
-        text: ['App de escritorio offline para gestionar préstamos de equipo fotográfico y audiovisual en la Preparatoria 15.', 'Lleva el inventario y el historial de préstamos en una base de datos local SQLite, sin depender de conexión a internet.'],
-        facts: [['Hecha con', 'Tauri, Rust, SQLite y JavaScript']],
-        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/Tae-Foto-P15' }],
       },
     ],
   },
@@ -216,7 +244,8 @@ export const CONTENT: PlaceContent[] = [
         text: ['Un juego en pixel art para aprender a programar. Cada castillo es un tema y se avanza resolviendo retos cortos.', 'Pensado para practicar lógica y lenguajes jugando, sin quedarse solo en teoría.'],
       },
       {
-        id: 'kingdoms-hecho', name: 'Los reinos', title: 'Reino de Java y más', show: 'board',
+        id: 'kingdoms-hecho', name: 'Los reinos', title: 'Reino de Java y más',
+        show: picture('code-kingdoms-reino', 'Portada de Code Kingdoms: 40 retos de Java y AWS CLI en un mapa de castillos en pixel art'),
         text: ['El reino de Java tiene 3 mundos y 30 niveles. Sigue en desarrollo y ya se puede jugar directo en el navegador.', 'Guarda tu progreso y logros de forma local mientras avanzas por cada castillo.'],
         facts: [['Hecho con', 'React y Vite']],
       },

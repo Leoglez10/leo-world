@@ -6,15 +6,15 @@ import type { Game } from '../core/game';
 import { groundGeometry, standing, tangentAt } from '../core/ground';
 import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
-import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
-import { ARCADE_MATRIX, BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SCHOOL_MATRIX, SHADOWS, SIGN_MATRIX, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
+import { awning, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
+import { ARCADE_MATRIX, BANK_MATRIX, BUSHES, CLOUDS, HOUSE_MATRIX, MAILBOX_MATRIX, OFFICE_MATRIX, PALACE_MATRIX, PATH, POND, ROCKS, SCHOOL_MATRIX, SHADOWS, SIGN_MATRIX, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
 import { languageLogoMaterial, type LanguageLogo } from './pixelLogos';
 
 type Props = { game: Game; calm: boolean; high: boolean; awake: boolean; visited: ReadonlySet<string> };
 
 /** A small green planet at dusk. A visit to Nubi brings the day: it leaves the main cloud and goes all the way round. */
 export default function Planet({ game, calm, high, awake, visited }: Props) {
-  const mail = visited.has('buzon'), bank = visited.has('banco'), gym = visited.has('gym');
+  const mail = visited.has('buzon'), bank = visited.has('banco');
   const model = useModels();
   const size = useThree((state) => state.size);
   const dpr = useThree((state) => state.viewport.dpr);
@@ -25,8 +25,8 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
     leaf: leaves('#5da845'), bush: leaves('#6cb14a'), bark: matte('#8a5a3c'), rock: matte('#a59a8c'),
     wall: matte('#efe3c6'), wood: matte('#a8733f'), door: planks('#96622f'), roof: tiles(), window: windows(), stone: matte('#9a9a9c'),
     cloth: awning(), counter: matte('#b9793f'), cloud: cloudMaterial(0.42), small: cloudMaterial(0.85),
-    marble: matte('#ece6d8'), blueRoof: matte('#4f7fbd'), gold: matte('#f2bd4a'), brick: bricks(), steel: matte('#4b5468'), shutter: matte('#7f8aa0'),
-    dome: matte('#79b8d1'), panel: matte('#dfe5ec'), red: matte('#d8503f'), signal: glow('#7de0a6'),
+    marble: matte('#ece6d8'), blueRoof: matte('#4f7fbd'), gold: matte('#f2bd4a'), steel: matte('#4b5468'), shutter: matte('#7f8aa0'),
+    panel: matte('#dfe5ec'), red: matte('#d8503f'), signal: glow('#7de0a6'),
     bucket: matte('#f08a3c'), thread: glow('#ff9a55'),
     green: outline('#1f5140'), brown: outline('#4a2a24'),
     };
@@ -78,6 +78,30 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
         board: outlined(arrow(-0.34, 0.34, 0.84, 0.21, 0.32, 0.1)),
         chevron: arrow(-0.22, 0.26, 0.62, 0.075, 0.175, 0.124),
       },
+      palace: {
+        plinth: box(1.76, 0.16, 1.24),
+        steps: box(0.86, 0.08, 0.24),
+        body: box(1.62, 1.0, 1.06),
+        cornice: box(1.72, 0.12, 1.16),
+        column: box(0.14, 0.92, 0.14),
+        pediment: gable(1.48, 0.36, 0.24),
+        drum: box(0.62, 0.34, 0.62),
+        domeCap: box(0.46, 0.22, 0.46),
+        finial: box(0.1, 0.24, 0.1),
+        door: box(0.42, 0.58, 0.05),
+        window: box(0.24, 0.38, 0.05),
+      },
+      office: {
+        plinth: box(1.52, 0.12, 1.12),
+        body: box(1.38, 1.32, 0.98),
+        parapet: box(1.46, 0.14, 1.06),
+        glassBand: box(1.12, 0.26, 0.05),
+        sideGlass: box(0.05, 0.26, 0.68),
+        door: box(0.42, 0.54, 0.05),
+        canopy: box(0.66, 0.08, 0.28),
+        sign: box(0.56, 0.12, 0.05),
+        rooftopUnit: box(0.48, 0.2, 0.38),
+      },
       school: {
         plinth: box(1.66, 0.14, 1.12),
         body: box(1.54, 0.96, 1.0),
@@ -116,13 +140,10 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
   const bucket = useRef<Group>(null!);
   const thread = useRef<Mesh>(null!);
   const coin = useRef<Group>(null!);
-  const mast = useRef<Group>(null!);
   const flag = useRef<Group>(null!);
-  const barbell = useRef<Group>(null!);
-  /** Seconds outdoors since the bank and the gym were first visited. */
-  const since = useRef({ coin: 9, lift: 9 }).current;
+  /** Seconds outdoors since the bank was first visited. */
+  const since = useRef({ coin: 9 }).current;
   useEffect(() => { if (bank) since.coin = 0; }, [bank, since]);
-  useEffect(() => { if (gym) since.lift = 0; }, [gym, since]);
 
   useFrame(({ clock, camera }, frame) => {
     const delta = Math.min(frame, 0.05);
@@ -148,16 +169,13 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
     thread.current.visible = drawn > 0;
     thread.current.scale.y = Math.max(drawn, 0.001);
 
-    // After a visit, a coin jumps out of the bank and the barbell of the gym goes up.
+    // After a visit, a coin jumps out of the bank.
     since.coin += delta;
-    since.lift += delta;
     const jump = calm ? 0 : Math.max(0, 1 - Math.abs(since.coin * 1.6 - 1));
     coin.current.visible = bank;
     coin.current.position.y = 1.72 + jump * 0.7;
     if (!calm) coin.current.rotation.y += delta * (1.2 + jump * 14);
-    barbell.current.position.y = 1.32 + (calm ? 0 : Math.sin(Math.min(1, since.lift / 1.8) * Math.PI) * 0.75);
 
-    if (!calm) mast.current.rotation.y += delta * 0.8;
     flag.current.rotation.x = calm ? (mail ? 0 : 1.45) : MathUtils.damp(flag.current.rotation.x, mail ? 0 : 1.45, 7, delta);
     if (!calm) floating.current.forEach((cloud, i) => cloud && (cloud.position.y = Math.sin(clock.elapsedTime * 0.7 + i * 1.9) * 0.05));
   });
@@ -189,25 +207,81 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
         <group position={[0, 1.12, -0.6]}><Part geometry={model('Coin')} material={materials.gold} line={materials.brown} /></group>
         <group ref={coin} scale={1.7} visible={false}><Part geometry={model('Coin')} material={materials.gold} line={materials.brown} /></group>
       </group>
-      <group matrix={GYM_MATRIX} matrixAutoUpdate={false}>
-        <Part geometry={model('GymWall')} material={materials.brick} line={materials.brown} />
-        <Part geometry={model('GymTrim')} material={materials.steel} line={materials.brown} />
-        <mesh geometry={model('GymDoor')} material={materials.shutter} />
-        <mesh geometry={model('GymWindows')} material={materials.window} />
-        <group ref={barbell}>
-          <Part geometry={model('BarbellBar')} material={materials.shutter} line={materials.brown} />
-          <Part geometry={model('BarbellPlates')} material={materials.steel} line={materials.brown} />
+      {/* Civic palace for public websites (front faces -Z towards the path). */}
+      <group matrix={PALACE_MATRIX} matrixAutoUpdate={false}>
+        <group position={[0, 0.08, 0]}>
+          <mesh geometry={props.palace.plinth.shape} material={materials.stone} />
+          <mesh geometry={props.palace.plinth.line} material={materials.brown} />
         </group>
+        <group position={[0, 0.04, -0.7]}>
+          <mesh geometry={props.palace.steps.shape} material={materials.stone} />
+          <mesh geometry={props.palace.steps.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.66, 0]}>
+          <mesh geometry={props.palace.body.shape} material={materials.marble} />
+          <mesh geometry={props.palace.body.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.22, 0]}>
+          <mesh geometry={props.palace.cornice.shape} material={materials.marble} />
+          <mesh geometry={props.palace.cornice.line} material={materials.brown} />
+        </group>
+        {[-0.64, -0.24, 0.24, 0.64].map((x) => (
+          <group key={x} position={[x, 0.62, -0.56]}>
+            <mesh geometry={props.palace.column.shape} material={materials.marble} />
+            <mesh geometry={props.palace.column.line} material={materials.brown} />
+          </group>
+        ))}
+        <group position={[0, 1.28, -0.46]}>
+          <mesh geometry={props.palace.pediment.shape} material={materials.marble} />
+          <mesh geometry={props.palace.pediment.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.45, 0.06]}>
+          <mesh geometry={props.palace.drum.shape} material={materials.marble} />
+          <mesh geometry={props.palace.drum.line} material={materials.brown} />
+          <group position={[0, 0.28, 0]}>
+            <mesh geometry={props.palace.domeCap.shape} material={materials.blueRoof} />
+            <mesh geometry={props.palace.domeCap.line} material={materials.brown} />
+          </group>
+          <group position={[0, 0.5, 0]}>
+            <mesh geometry={props.palace.finial.shape} material={materials.gold} />
+            <mesh geometry={props.palace.finial.line} material={materials.brown} />
+          </group>
+        </group>
+        <mesh position={[0, 0.45, -0.54]} geometry={props.palace.door.shape} material={materials.door} />
+        {[-0.44, 0.44].map((x) => (
+          <mesh key={x} position={[x, 0.72, -0.54]} geometry={props.palace.window.shape} material={materials.window} />
+        ))}
       </group>
-      <group matrix={LAB_MATRIX} matrixAutoUpdate={false}>
-        <Part geometry={model('LabWall')} material={materials.panel} line={materials.brown} />
-        <Part geometry={model('LabDome')} material={materials.dome} line={materials.brown} />
-        <Part geometry={model('LabTrim')} material={materials.steel} line={materials.brown} />
-        <mesh geometry={model('LabDoor')} material={materials.shutter} />
-        <mesh geometry={model('LabWindows')} material={materials.window} />
-        <group ref={mast}>
-          <Part geometry={model('LabMast')} material={materials.steel} line={materials.brown} />
-          <group position={[0, 1.72, 0]}><Part geometry={model('LabLight')} material={materials.signal} line={materials.brown} /></group>
+      {/* Modern Nexplea office building (front faces -Z towards the path). */}
+      <group matrix={OFFICE_MATRIX} matrixAutoUpdate={false}>
+        <group position={[0, 0.06, 0]}>
+          <mesh geometry={props.office.plinth.shape} material={materials.stone} />
+          <mesh geometry={props.office.plinth.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.78, 0]}>
+          <mesh geometry={props.office.body.shape} material={materials.panel} />
+          <mesh geometry={props.office.body.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.51, 0]}>
+          <mesh geometry={props.office.parapet.shape} material={materials.blueRoof} />
+          <mesh geometry={props.office.parapet.line} material={materials.brown} />
+        </group>
+        <group position={[0.28, 1.68, 0.14]}>
+          <mesh geometry={props.office.rooftopUnit.shape} material={materials.steel} />
+          <mesh geometry={props.office.rooftopUnit.line} material={materials.brown} />
+        </group>
+        <mesh position={[0, 1.51, -0.54]} geometry={props.office.sign.shape} material={materials.signal} />
+        {[0.86, 1.22].map((y) => (
+          <group key={y}>
+            <mesh position={[0, y, -0.5]} geometry={props.office.glassBand.shape} material={materials.window} />
+            <mesh position={[-0.7, y, 0]} geometry={props.office.sideGlass.shape} material={materials.window} />
+            <mesh position={[0.7, y, 0]} geometry={props.office.sideGlass.shape} material={materials.window} />
+          </group>
+        ))}
+        <mesh position={[0, 0.39, -0.5]} geometry={props.office.door.shape} material={materials.shutter} />
+        <group position={[0, 0.68, -0.6]}>
+          <mesh geometry={props.office.canopy.shape} material={materials.steel} />
+          <mesh geometry={props.office.canopy.line} material={materials.brown} />
         </group>
       </group>
       <group matrix={MAILBOX_MATRIX} matrixAutoUpdate={false}>
