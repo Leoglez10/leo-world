@@ -2,7 +2,7 @@
  * What each place of the planet is about. Facts and screenshots come from the public repositories of github.com/Leoglez10;
  * the data in the screenshots is sample data.
  */
-export type PlaceId = 'senal' | 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'puesto' | 'buzon';
+export type PlaceId = 'senal' | 'casa' | 'banco' | 'gym' | 'nubi' | 'pulse' | 'escuela' | 'arcade' | 'buzon';
 export type Link = { label: string; href: string };
 export type Picture = { src: string; width: number; height: number; alt: string };
 /** Furniture that stands in a stop without a picture. */
@@ -182,25 +182,43 @@ export const CONTENT: PlaceContent[] = [
     ],
   },
   {
-    id: 'puesto',
-    place: 'Puesto',
-    title: 'Más proyectos',
-    lead: 'Otros proyectos construidos para resolver necesidades reales y para aprender programando.',
+    id: 'escuela',
+    place: 'Escuela (Servicio social)',
+    title: 'Preparatoria 15 · Servicio social',
+    lead: 'Dos aplicaciones de escritorio offline hechas durante mi servicio social en la Preparatoria 15 de la Universidad de Guadalajara.',
     links: [],
     stops: [
       {
         id: 'prestamos', name: 'Préstamos P15', title: 'App Préstamos P15',
         show: picture('prestamos-p15', 'Inicio de la app: «¿Qué necesitas hacer?», con las opciones Soy Profesor y Préstamo Rápido', 900, 562),
         text: ['Control de inventario y préstamos de equipo audiovisual para la Preparatoria 15 de la UdeG. La usan más de 100 profesores.', 'Es una app de escritorio para Windows que funciona sin internet y genera sus reportes en PDF.'],
-        facts: [['Hecha con', 'Tauri, React, TypeScript y SQLite']],
+        facts: [['Hecha con', 'Tauri, Rust, React, TypeScript y SQLite']],
         links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/app-prestamos-p15' }],
       },
       {
-        id: 'kingdoms', name: 'Code Kingdoms', title: 'Code Kingdoms',
+        id: 'tae-foto', name: 'Tae-Foto P15', title: 'Tae-Foto P15', show: 'desk',
+        text: ['App de escritorio offline para gestionar préstamos de equipo fotográfico y audiovisual en la Preparatoria 15.', 'Lleva el inventario y el historial de préstamos en una base de datos local SQLite, sin depender de conexión a internet.'],
+        facts: [['Hecha con', 'Tauri, Rust, SQLite y JavaScript']],
+        links: [{ label: 'Ver el código', href: 'https://github.com/Leoglez10/Tae-Foto-P15' }],
+      },
+    ],
+  },
+  {
+    id: 'arcade',
+    place: 'Arcade',
+    title: 'Code Kingdoms',
+    lead: 'Un juego en pixel art para aprender a programar resolviendo retos cortos, castillo por castillo.',
+    links: [{ label: 'Jugar', href: 'https://leoglez10.github.io/code-kingdoms/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/code-kingdoms' }],
+    stops: [
+      {
+        id: 'kingdoms', name: 'El juego', title: 'Aprender programando',
         show: picture('code-kingdoms', 'Mapa del juego en pixel art, con castillos unidos por un camino', 900, 562),
-        text: ['Un juego en pixel art para aprender a programar. Cada castillo es un tema y se avanza resolviendo retos cortos.', 'El reino de Java tiene 3 mundos y 30 niveles. Sigue en desarrollo, y ya se puede jugar.'],
+        text: ['Un juego en pixel art para aprender a programar. Cada castillo es un tema y se avanza resolviendo retos cortos.', 'Pensado para practicar lógica y lenguajes jugando, sin quedarse solo en teoría.'],
+      },
+      {
+        id: 'kingdoms-hecho', name: 'Los reinos', title: 'Reino de Java y más', show: 'board',
+        text: ['El reino de Java tiene 3 mundos y 30 niveles. Sigue en desarrollo y ya se puede jugar directo en el navegador.', 'Guarda tu progreso y logros de forma local mientras avanzas por cada castillo.'],
         facts: [['Hecho con', 'React y Vite']],
-        links: [{ label: 'Jugar', href: 'https://leoglez10.github.io/code-kingdoms/' }, { label: 'Ver el código', href: 'https://github.com/Leoglez10/code-kingdoms' }],
       },
     ],
   },

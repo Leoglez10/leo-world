@@ -23,6 +23,9 @@ const GYM: Obstacle = { up: from(-0.66, -0.32), radius: 0.145 };
 const LAB: Obstacle = { up: from(2.35, -0.46), radius: 0.12 };
 const MAILBOX: Obstacle = { up: from(-0.2, 0.44), radius: 0.04 };
 const STALL: Obstacle = { up: from(3.1, 0.3), radius: 0.09 };
+/** School building for the Preparatoria 15 apps, and retro arcade machine for Code Kingdoms. */
+const SCHOOL: Obstacle = { up: from(4.0, -0.25), radius: 0.14 };
+const ARCADE: Obstacle = { up: from(4.85, 0.22), radius: 0.08 };
 /** Street sign near the start, pointing along the path towards the house. */
 const SIGN: Obstacle = { up: from(0.24, 0.02), radius: 0.04 };
 
@@ -32,7 +35,7 @@ const bends = ([[0, 0.16], [0.22, 0.24], [0.44, 0.24], [0.58, 0.02], [0.78, -0.2
 export const PATH = new CatmullRomCurve3(bends, true).getPoints(40).slice(0, -1).map((point) => point.normalize());
 
 const random = seeded(20261224);
-const landmarks = [STATION, POND, HOUSE, BANK, GYM, LAB, MAILBOX, STALL, SIGN];
+const landmarks = [STATION, POND, HOUSE, BANK, GYM, LAB, MAILBOX, STALL, SCHOOL, ARCADE, SIGN];
 const isFree = (up: Vector3, gap: number) =>
   up.angleTo(START) > 0.14 + gap && landmarks.every((mark) => up.angleTo(mark.up) > mark.radius + gap) && PATH.every((point) => up.angleTo(point) > 0.09 + gap);
 
@@ -76,6 +79,8 @@ export const GYM_MATRIX = facingPath(GYM);
 export const LAB_MATRIX = facingPath(LAB);
 export const MAILBOX_MATRIX = facingPath(MAILBOX);
 export const STALL_MATRIX = facingPath(STALL);
+export const SCHOOL_MATRIX = facingPath(SCHOOL);
+export const ARCADE_MATRIX = facingPath(ARCADE);
 /** The street sign faces the house so its arrow points visitors there. */
 export const SIGN_MATRIX = standing(new Matrix4(), SIGN.up, facing(SIGN.up, HOUSE.up));
 /** The cloud shows its wide side to whoever arrives along the path. */
@@ -84,7 +89,7 @@ export const STATION_MATRIX = standing(new Matrix4(), STATION.up, facing(STATION
 const shadow = (up: Vector3, radius: number) => standing(new Matrix4(), up, tangentAt(up), 0.02).scale(new Vector3(radius, 1, radius));
 export const SHADOWS = [
   ...trees.map((up) => shadow(up, 0.5)), ...bushes.map((up) => shadow(up, 0.4)),
-  shadow(HOUSE.up, 0.92), shadow(BANK.up, 1.2), shadow(GYM.up, 1.1), shadow(LAB.up, 0.98), shadow(MAILBOX.up, 0.34), shadow(STALL.up, 0.62), shadow(SIGN.up, 0.3), shadow(STATION.up, 1.05),
+  shadow(HOUSE.up, 0.92), shadow(BANK.up, 1.2), shadow(GYM.up, 1.1), shadow(LAB.up, 0.98), shadow(MAILBOX.up, 0.34), shadow(STALL.up, 0.62), shadow(SCHOOL.up, 1.05), shadow(ARCADE.up, 0.52), shadow(SIGN.up, 0.3), shadow(STATION.up, 1.05),
 ];
 
 export const OBSTACLES: Obstacle[] = [
@@ -117,7 +122,8 @@ export const PLACES: Place[] = [
   place('gym', GYM, 0.7, 0.95),
   place('nubi', STATION, 1.2, 1.1),
   place('pulse', LAB, 0.7, 0.95),
-  place('puesto', STALL, 0.65, 0.75),
+  place('escuela', SCHOOL, 0.85, 0.95),
+  place('arcade', ARCADE, 0.8, 0.65),
   place('senal', SIGN, 0.95, 0.72),
   place('buzon', MAILBOX, 0.55, 0.5),
 ];

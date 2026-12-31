@@ -7,7 +7,8 @@ import { groundGeometry, standing, tangentAt } from '../core/ground';
 import { Instances, Part } from '../core/Instances';
 import { useModels } from '../core/models';
 import { awning, bricks, cloudMaterial, DAY, DUSK, glow, groundMaterial, leaves, matte, outline, planks, seeThrough, shadowMaterial, tiles, tufts, windows, world } from '../core/shading';
-import { BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SHADOWS, SIGN_MATRIX, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
+import { ARCADE_MATRIX, BANK_MATRIX, BUSHES, CLOUDS, GYM_MATRIX, HOUSE_MATRIX, LAB_MATRIX, MAILBOX_MATRIX, PATH, POND, ROCKS, SCHOOL_MATRIX, SHADOWS, SIGN_MATRIX, STALL_MATRIX, STATION, STATION_MATRIX, TREES, TUFTS } from './layout';
+import { languageLogoMaterial, type LanguageLogo } from './pixelLogos';
 
 type Props = { game: Game; calm: boolean; high: boolean; awake: boolean; visited: ReadonlySet<string> };
 
@@ -38,7 +39,7 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
   const clouds = useMemo(() => CLOUDS.map((cloud) => ({ ...cloud, matrix: standing(new Matrix4(), cloud.up, tangentAt(cloud.up, cloud.spin), 1.7) })), []);
   const threadShape = useMemo(() => new CylinderGeometry(0.02, 0.02, 60, 5, 1, true).translate(0, 30, 0), []);
   const disc = useMemo(() => new CircleGeometry(1, 20).rotateX(-Math.PI / 2), []);
-  const sign = useMemo(() => {
+  const props = useMemo(() => {
     const outlined = (shape: BufferGeometry) => {
       const hull = shape.clone();
       hull.deleteAttribute('uv');
@@ -47,6 +48,7 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
       line.computeVertexNormals();
       return { shape, line };
     };
+    const box = (w: number, h: number, d: number) => outlined(new BoxGeometry(w, h, d));
     const arrow = (tail: number, neck: number, tip: number, body: number, head: number, depth: number) => {
       const contour = new Shape();
       contour.moveTo(tail, -body);
@@ -60,14 +62,56 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
       // Extrudes along +Z, then rotateY(+PI/2) maps +X (tip) to -Z (towards Casa).
       return new ExtrudeGeometry(contour, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2);
     };
+    const gable = (wide: number, tall: number, depth: number) => {
+      const roof = new Shape();
+      roof.moveTo(-wide / 2, 0);
+      roof.lineTo(wide / 2, 0);
+      roof.lineTo(0, tall);
+      roof.closePath();
+      return outlined(new ExtrudeGeometry(roof, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2));
+    };
     return {
-      base: outlined(new BoxGeometry(0.24, 0.1, 0.24)),
-      post: outlined(new BoxGeometry(0.13, 1.38, 0.13)),
-      cap: outlined(new BoxGeometry(0.19, 0.08, 0.19)),
-      board: outlined(arrow(-0.34, 0.34, 0.84, 0.21, 0.32, 0.1)),
-      chevron: arrow(-0.22, 0.26, 0.62, 0.075, 0.175, 0.124),
+      sign: {
+        base: box(0.24, 0.1, 0.24),
+        post: box(0.13, 1.38, 0.13),
+        cap: box(0.19, 0.08, 0.19),
+        board: outlined(arrow(-0.34, 0.34, 0.84, 0.21, 0.32, 0.1)),
+        chevron: arrow(-0.22, 0.26, 0.62, 0.075, 0.175, 0.124),
+      },
+      school: {
+        plinth: box(1.66, 0.14, 1.12),
+        body: box(1.54, 0.96, 1.0),
+        roof: gable(1.74, 0.48, 1.16),
+        tower: box(0.42, 0.44, 0.42),
+        towerCap: gable(0.54, 0.24, 0.54),
+        clock: box(0.22, 0.22, 0.04),
+        door: box(0.38, 0.56, 0.05),
+        steps: box(0.56, 0.08, 0.2),
+        window: box(0.32, 0.32, 0.05),
+      },
+      arcade: {
+        base: box(0.84, 0.1, 0.72),
+        body: box(0.76, 1.44, 0.62),
+        canopy: box(0.8, 0.24, 0.74),
+        marquee: box(0.68, 0.16, 0.04),
+        deck: box(0.78, 0.12, 0.32),
+        screenFrame: box(0.64, 0.52, 0.05),
+        screen: box(0.54, 0.42, 0.03),
+        pixel: box(0.08, 0.08, 0.03),
+        stick: box(0.05, 0.14, 0.05),
+        knob: box(0.09, 0.09, 0.09),
+        btn: box(0.07, 0.04, 0.07),
+        badge: box(0.03, 0.18, 0.18),
+        badgeStripe: box(0.04, 0.06, 0.12),
+      },
     };
   }, []);
+  const logos = useMemo(() => ({
+    java: languageLogoMaterial('java'),
+    js: languageLogoMaterial('js'),
+    ts: languageLogoMaterial('ts'),
+    py: languageLogoMaterial('py'),
+  }), []);
   const floating = useRef<(Group | null)[]>([]);
   const bucket = useRef<Group>(null!);
   const thread = useRef<Mesh>(null!);
@@ -180,22 +224,101 @@ export default function Planet({ game, calm, high, awake, visited }: Props) {
       {/* Street signpost pointing along -Z toward Casa. */}
       <group matrix={SIGN_MATRIX} matrixAutoUpdate={false}>
         <group position={[0, 0.05, 0]}>
-          <mesh geometry={sign.base.shape} material={materials.stone} />
-          <mesh geometry={sign.base.line} material={materials.brown} />
+          <mesh geometry={props.sign.base.shape} material={materials.stone} />
+          <mesh geometry={props.sign.base.line} material={materials.brown} />
         </group>
         <group position={[0, 0.69, 0]}>
-          <mesh geometry={sign.post.shape} material={materials.wood} />
-          <mesh geometry={sign.post.line} material={materials.brown} />
+          <mesh geometry={props.sign.post.shape} material={materials.wood} />
+          <mesh geometry={props.sign.post.line} material={materials.brown} />
         </group>
         <group position={[0, 1.4, 0]}>
-          <mesh geometry={sign.cap.shape} material={materials.gold} />
-          <mesh geometry={sign.cap.line} material={materials.brown} />
+          <mesh geometry={props.sign.cap.shape} material={materials.gold} />
+          <mesh geometry={props.sign.cap.line} material={materials.brown} />
         </group>
         <group position={[0, 1.0, 0]}>
-          <mesh geometry={sign.board.shape} material={materials.wall} />
-          <mesh geometry={sign.board.line} material={materials.brown} />
-          <mesh geometry={sign.chevron} material={materials.bucket} />
+          <mesh geometry={props.sign.board.shape} material={materials.wall} />
+          <mesh geometry={props.sign.board.line} material={materials.brown} />
+          <mesh geometry={props.sign.chevron} material={materials.bucket} />
         </group>
+      </group>
+      {/* School building for Preparatoria 15 apps (front faces -Z towards the path). */}
+      <group matrix={SCHOOL_MATRIX} matrixAutoUpdate={false}>
+        <group position={[0, 0.07, 0]}>
+          <mesh geometry={props.school.plinth.shape} material={materials.stone} />
+          <mesh geometry={props.school.plinth.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.62, 0]}>
+          <mesh geometry={props.school.body.shape} material={materials.wall} />
+          <mesh geometry={props.school.body.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.1, 0]}>
+          <mesh geometry={props.school.roof.shape} material={materials.red} />
+          <mesh geometry={props.school.roof.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.56, -0.18]}>
+          <mesh geometry={props.school.tower.shape} material={materials.wall} />
+          <mesh geometry={props.school.tower.line} material={materials.brown} />
+          <group position={[0, 0.22, 0]}>
+            <mesh geometry={props.school.towerCap.shape} material={materials.blueRoof} />
+            <mesh geometry={props.school.towerCap.line} material={materials.brown} />
+          </group>
+          <mesh position={[0, 0.02, -0.22]} geometry={props.school.clock.shape} material={materials.gold} />
+        </group>
+        <mesh position={[0, 0.42, -0.51]} geometry={props.school.door.shape} material={materials.door} />
+        <group position={[0, 0.04, -0.62]}>
+          <mesh geometry={props.school.steps.shape} material={materials.stone} />
+          <mesh geometry={props.school.steps.line} material={materials.brown} />
+        </group>
+        {[-0.48, 0.48].map((x) => (
+          <mesh key={x} position={[x, 0.66, -0.51]} geometry={props.school.window.shape} material={materials.window} />
+        ))}
+      </group>
+      {/* Retro arcade cabinet with programming-language badges for Code Kingdoms (front faces -Z). */}
+      <group matrix={ARCADE_MATRIX} matrixAutoUpdate={false}>
+        <group position={[0, 0.05, 0]}>
+          <mesh geometry={props.arcade.base.shape} material={materials.steel} />
+          <mesh geometry={props.arcade.base.line} material={materials.brown} />
+        </group>
+        <group position={[0, 0.82, 0]}>
+          <mesh geometry={props.arcade.body.shape} material={materials.steel} />
+          <mesh geometry={props.arcade.body.line} material={materials.brown} />
+        </group>
+        <group position={[0, 1.58, -0.06]}>
+          <mesh geometry={props.arcade.canopy.shape} material={materials.blueRoof} />
+          <mesh geometry={props.arcade.canopy.line} material={materials.brown} />
+          <mesh position={[0, 0, -0.38]} geometry={props.arcade.marquee.shape} material={materials.gold} />
+        </group>
+        <group position={[0, 1.12, -0.32]}>
+          <mesh geometry={props.arcade.screenFrame.shape} material={materials.brown} />
+          <mesh position={[0, 0, -0.028]} rotation={[0, Math.PI, 0]} material={logos.java}>
+            <planeGeometry args={[0.48, 0.48]} />
+          </mesh>
+        </group>
+        <group position={[0, 0.78, -0.44]}>
+          <mesh geometry={props.arcade.deck.shape} material={materials.blueRoof} />
+          <mesh geometry={props.arcade.deck.line} material={materials.brown} />
+          <mesh position={[-0.2, 0.11, -0.02]} geometry={props.arcade.stick.shape} material={materials.panel} />
+          <mesh position={[-0.2, 0.19, -0.02]} geometry={props.arcade.knob.shape} material={materials.red} />
+          <mesh position={[0.06, 0.08, -0.04]} geometry={props.arcade.btn.shape} material={materials.gold} />
+          <mesh position={[0.18, 0.08, 0.02]} geometry={props.arcade.btn.shape} material={materials.signal} />
+          <mesh position={[0.28, 0.08, -0.04]} geometry={props.arcade.btn.shape} material={materials.red} />
+        </group>
+        {/* Front lower kickplate pixel-art language logos. */}
+        {(['js', 'ts', 'py'] as LanguageLogo[]).map((logo, i) => (
+          <mesh key={logo} position={[-0.22 + i * 0.22, 0.42, -0.32]} rotation={[0, Math.PI, 0]} material={logos[logo]}>
+            <planeGeometry args={[0.18, 0.18]} />
+          </mesh>
+        ))}
+        {/* Pixel-art language logos along both cabinet sides. */}
+        {([-1, 1] as const).map((dir) => (
+          <group key={dir} position={[dir * 0.39, 0, 0]} rotation={[0, dir * (Math.PI / 2), 0]}>
+            {(['java', 'js', 'py', 'ts'] as LanguageLogo[]).map((logo, i) => (
+              <mesh key={logo} position={[(i % 2 ? 0.13 : -0.13), i < 2 ? 1.12 : 0.74, 0.005]} material={logos[logo]}>
+                <planeGeometry args={[0.22, 0.22]} />
+              </mesh>
+            ))}
+          </group>
+        ))}
       </group>
 
       <group matrix={STATION_MATRIX} matrixAutoUpdate={false}>

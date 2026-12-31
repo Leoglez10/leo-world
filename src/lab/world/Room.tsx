@@ -8,6 +8,7 @@ import { Part } from '../core/Instances';
 import { useModels } from '../core/models';
 import { bricks, cloudMaterial, floorboards, glow, matte, outline, photo, world } from '../core/shading';
 import { ROOM_RADIUS, type Room as Plan } from './rooms';
+import { languageLogoMaterial, type LanguageLogo } from './pixelLogos';
 
 type Look = { floor: [string, string, number, number]; wall: string; trim: string; rug: string; beyond: string };
 
@@ -18,7 +19,8 @@ const LOOKS: Record<Exclude<PlaceId, 'buzon' | 'senal'>, Look> = {
   gym: { floor: ['#474b59', '#3d414e', 0.9, 0.9], wall: '#c9705a', trim: '#4b5468', rug: '#2f3340', beyond: '#241d27' },
   nubi: { floor: ['#ffffff', '#e6f1fb', 1.1, 1.1], wall: '#ffffff', trim: '#ff9a55', rug: '#bfdcf3', beyond: '#8fc4e8' },
   pulse: { floor: ['#d3dbe4', '#c2ccd8', 0.6, 0.6], wall: '#e4eaf0', trim: '#4b5468', rug: '#79b8d1', beyond: '#16283a' },
-  puesto: { floor: ['#c89b6e', '#b5885c', 0.4, 30], wall: '#f2e6cf', trim: '#b9793f', rug: '#d8503f', beyond: '#2b2024' },
+  escuela: { floor: ['#d9c7a8', '#cbb796', 0.55, 0.55], wall: '#efe6d2', trim: '#a8533f', rug: '#3c6e5c', beyond: '#222838' },
+  arcade: { floor: ['#282c4a', '#202440', 0.7, 0.7], wall: '#31375c', trim: '#f2bd4a', rug: '#4f7fbd', beyond: '#14172b' },
 };
 
 const LINE = outline('#2c2a3f');
@@ -213,14 +215,62 @@ function Decor({ id, half, back, calm }: { id: PlaceId; half: number; back: numb
       <group position={[side, 0.1, -0.5]} scale={1.1}>{part(model('Bucket'), '#f08a3c')}</group>
     </>
   );
-  if (id === 'puesto') return (
+  if (id === 'escuela') return (
     <>
       {plant(-side, back + 0.6)}
       {plant(side, back + 0.6)}
-      <Block size={[0.55, 0.55, 0.55]} at={[-side, 0.275, 0.25]} color="#b9793f" />
-      <Block size={[0.42, 0.42, 0.42]} at={[side, 0.21, 0.3]} color="#b9793f" />
+      {/* Classroom lockers on the left, supply shelf on the right. */}
+      <Block size={[0.5, 1.65, 0.85]} at={[-side, 0.825, 0.1]} color="#4f7fbd" />
+      <Block size={[0.45, 0.75, 0.85]} at={[side, 0.375, 0.1]} color="#a8733f" />
     </>
   );
+  if (id === 'arcade') {
+    const wallLogos: [LanguageLogo, number][] = [['java', -1.8], ['js', -0.6], ['ts', 0.6], ['py', 1.8]];
+    return (
+      <>
+        {/* Side retro arcade cabinets displaying pixel-art language logos on their screens and sides. */}
+        {([[-side, 'java', 'js'], [side, 'py', 'ts']] as [number, LanguageLogo, LanguageLogo][]).map(([x, screenLogo, sideLogo]) => (
+          <group key={x} position={[x, 0, -0.35]}>
+            <Block size={[0.58, 1.52, 0.64]} at={[0, 0.76, 0]} color="#4b5468" />
+            <Block shine size={[0.44, 0.12, 0.04]} at={[0, 1.4, 0.32]} color="#f2bd4a" />
+            <Block size={[0.6, 0.1, 0.24]} at={[0, 0.78, 0.4]} color="#d8503f" />
+            <mesh position={[0, 1.12, 0.335]} material={languageLogoMaterial(screenLogo)}>
+              <planeGeometry args={[0.38, 0.38]} />
+            </mesh>
+            <mesh position={[x < 0 ? 0.3 : -0.3, 1.08, 0]} rotation={[0, x < 0 ? Math.PI / 2 : -Math.PI / 2, 0]} material={languageLogoMaterial(sideLogo)}>
+              <planeGeometry args={[0.34, 0.34]} />
+            </mesh>
+          </group>
+        ))}
+        {/* Framed pixel-art language plaques across the upper back wall. */}
+        {wallLogos.map(([logo, x]) => (
+          <group key={logo} position={[x, 2.38, back + 0.03]}>
+            <Block size={[0.46, 0.46, 0.05]} at={[0, 0, 0]} color="#f2bd4a" />
+            <mesh position={[0, 0, 0.032]} material={languageLogoMaterial(logo)}>
+              <planeGeometry args={[0.38, 0.38]} />
+            </mesh>
+          </group>
+        ))}
+        {/* Side-wall pixel-art language posters. */}
+        {([[-half + 0.03, Math.PI / 2, 'js', 'ts'], [half - 0.03, -Math.PI / 2, 'java', 'py']] as [number, number, LanguageLogo, LanguageLogo][]).map(([x, rot, top, bottom]) => (
+          <group key={x} position={[x, 0, 0]} rotation={[0, rot, 0]}>
+            <group position={[1.2, 1.75, 0]}>
+              <Block size={[0.62, 0.62, 0.05]} at={[0, 0, 0]} color="#f2bd4a" />
+              <mesh position={[0, 0, 0.032]} material={languageLogoMaterial(top)}>
+                <planeGeometry args={[0.52, 0.52]} />
+              </mesh>
+            </group>
+            <group position={[-0.2, 1.75, 0]}>
+              <Block size={[0.62, 0.62, 0.05]} at={[0, 0, 0]} color="#f2bd4a" />
+              <mesh position={[0, 0, 0.032]} material={languageLogoMaterial(bottom)}>
+                <planeGeometry args={[0.52, 0.52]} />
+              </mesh>
+            </group>
+          </group>
+        ))}
+      </>
+    );
+  }
   return (
     <>
       {[-1, 0].map((z) => (

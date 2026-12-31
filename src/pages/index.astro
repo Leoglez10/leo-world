@@ -12,12 +12,10 @@ const casa = contentOf('casa');
 const quien = casa.stops.find((stop) => stop.id === 'quien')!;
 const comoTrabajo = casa.stops.find((stop) => stop.id === 'como-trabajo')!;
 const busco = casa.stops.find((stop) => stop.id === 'busco')!;
-const featured = (['banco', 'nubi', 'gym', 'pulse'] as const).map((id) => contentOf(id));
-const otros = contentOf('puesto').stops;
+const featured = (['banco', 'nubi', 'gym', 'pulse', 'escuela', 'arcade'] as const).map((id) => contentOf(id));
 const contacto = contentOf('buzon');
 const indexItems = [
   ...featured.map(({ id, title }) => ({ id, label: title })),
-  ...otros.map(({ id, title }) => ({ id, label: title })),
   { id: 'buzon', label: 'Contacto' },
 ];
 /** The same facts as the page, for search engines. */
@@ -138,6 +136,14 @@ const about = {
                     <div class="stop-copy">
                       <h4>{first.title}</h4>
                       {first.text.map((paragraph) => <p>{paragraph}</p>)}
+                      {first.facts && <dl>{first.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
+                      {first.links && (
+                        <p class="links">
+                          {first.links.map(({ label, href }) => (
+                            <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${first.title}` : undefined}>{label}</a>
+                          ))}
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -151,32 +157,19 @@ const about = {
                       <h4>{stop.title}</h4>
                       {stop.text.map((paragraph) => <p>{paragraph}</p>)}
                       {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
+                      {stop.links && (
+                        <p class="links">
+                          {stop.links.map(({ label, href }) => (
+                            <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${stop.title}` : undefined}>{label}</a>
+                          ))}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
               </article>
             );
           })}
-
-          <div class="other-projects">
-            {otros.map((stop) => (
-              <article class="project-card" aria-labelledby={stop.id}>
-                {typeof stop.show === 'object' && (
-                  <img {...stop.show} loading="lazy" decoding="async" />
-                )}
-                <h3 id={stop.id}>{stop.title}</h3>
-                {stop.text.map((paragraph) => <p>{paragraph}</p>)}
-                {stop.facts && <dl>{stop.facts.map(([term, fact]) => <div><dt>{term}</dt><dd>{fact}</dd></div>)}</dl>}
-                {stop.links && (
-                  <p class="links">
-                    {stop.links.map(({ label, href }) => (
-                      <a href={href} aria-label={label === 'Ver el código' ? `Ver el código de ${stop.title}` : undefined}>{label}</a>
-                    ))}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
         </section>
 
         <article class="contact-band" aria-labelledby="buzon">
